@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const root = dirname(fileURLToPath(import.meta.url));
 const dataDir = join(root, "..", "data");
 const dataFile = join(dataDir, "state.json");
-const port = Number(process.env.API_PORT || 3001);
+const port = Number(process.env.PORT || process.env.API_PORT || 3001);
 
 const seed = {
   balance: 1248.5,
