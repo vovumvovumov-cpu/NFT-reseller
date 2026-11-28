@@ -83,3 +83,8 @@
 .seller-avatar{background:#e2e8f0;color:#334155}
 .buy-button{border-color:#cfe4ff;background:#eaf4ff;color:#1672c4}
 .buy-button:hover{background:#3390ec;color:#fff;border-color:#3390ec}
+
+
+/* White page background */
+html, body, #root { background: #ffffff !important; }
+body { background-color: #ffffff !important; }
