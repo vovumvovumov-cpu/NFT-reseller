@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownUp, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3,
   Compass, Gem, Heart, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
@@ -60,6 +60,58 @@ function App() {
   const [sellPrice, setSellPrice] = useState("165");
   const [notifications, setNotifications] = useState(true);
   const [compact, setCompact] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const loadState = async () => {
+      try {
+        const response = await fetch("/api/state");
+        if (!response.ok) throw new Error("API unavailable");
+        const saved = await response.json();
+        if (!active) return;
+        if (typeof saved.balance === "number") setBalance(saved.balance);
+        if (Array.isArray(saved.gifts)) setGifts(saved.gifts);
+        if (Array.isArray(saved.trades)) setTrades(saved.trades);
+        if (Array.isArray(saved.favorites)) setFavorites(saved.favorites);
+        if (typeof saved.preferences?.notifications === "boolean") setNotifications(saved.preferences.notifications);
+        if (typeof saved.preferences?.compact === "boolean") setCompact(saved.preferences.compact);
+      } catch {
+        try {
+          const raw = localStorage.getItem("nft-reseller-state");
+          if (raw) {
+            const saved = JSON.parse(raw);
+            if (!active) return;
+            if (typeof saved.balance === "number") setBalance(saved.balance);
+            if (Array.isArray(saved.gifts)) setGifts(saved.gifts);
+            if (Array.isArray(saved.trades)) setTrades(saved.trades);
+            if (Array.isArray(saved.favorites)) setFavorites(saved.favorites);
+            if (typeof saved.preferences?.notifications === "boolean") setNotifications(saved.preferences.notifications);
+            if (typeof saved.preferences?.compact === "boolean") setCompact(saved.preferences.compact);
+          }
+        } catch {
+          // Ignore damaged local cache and continue with the demo seed.
+        }
+      } finally {
+        if (active) setHydrated(true);
+      }
+    };
+    void loadState();
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const snapshot = { balance, gifts, trades, favorites, preferences: { notifications, compact } };
+    localStorage.setItem("nft-reseller-state", JSON.stringify(snapshot));
+    void fetch("/api/state", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(snapshot),
+    }).catch(() => {
+      // Browser cache remains available when the API is offline.
+    });
+  }, [hydrated, balance, gifts, trades, favorites, notifications, compact]);
 
   const filtered = useMemo(() => {
     const list = gifts.filter((gift) => {
