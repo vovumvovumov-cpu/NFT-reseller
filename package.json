@@ -23,7 +23,6 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "typescript": "~5.7.2",
-    "vite": "^6.0.7",
-    "@types/lottie-web": "^5.0.7"
+    "vite": "^6.0.7"
   }
 }
