@@ -250,10 +250,22 @@ function App() {
 
   const toggleFavorite = (id: number) => setFavorites((items) => items.includes(id) ? items.filter((item) => item !== id) : [...items, id]);
 
+  const buyBaseGift = (gift: Gift) => {
+    if (balance < gift.price) {
+      notify("Недостаточно TON для покупки");
+      return;
+    }
+    const ownedGift = { ...gift, id: Date.now(), owned: true, seller: "@you", change: 0 };
+    setBalance((value) => Number((value - gift.price).toFixed(2)));
+    setGifts((items) => [...items, ownedGift]);
+    setTrades((items) => [{ id: Date.now(), title: gift.name, emoji: gift.emoji, type: "Покупка", price: gift.price, date: "Только что" }, ...items]);
+    notify(gift.name + " добавлен в инвентарь без улучшений");
+  };
+
   const nav = [
-    { id: "market", label: "Рынок", icon: Compass },
-    { id: "history", label: "История", icon: Clock3 },
-    { id: "settings", label: "Настройки", icon: Settings2 },
+    { id: "market", label: "Маркетплейс", icon: Compass },
+    { id: "shop", label: "Магазин", icon: Gem },
+    { id: "inventory", label: "Инвентарь", icon: LayoutGrid },
     { id: "profile", label: "Профиль", icon: UserRound },
   ];
 
@@ -331,11 +343,36 @@ function App() {
             </section>
           </>}
 
+          {tab === "shop" && <section className="page-section shop-page">
+            <div className="section-kicker">BASE GIFTS</div>
+            <h1 className="page-title">Магазин <span>подарков</span></h1>
+            <p className="page-subtitle">Здесь только базовые подарки — без фона, модели и символа. Улучшения можно будет добавить отдельно.</p>
+            <div className="shop-grid">
+              {initialGifts.map((gift) => <article className="shop-card" key={gift.id}>
+                <div className="shop-art"><span>{gift.emoji}</span><small>БАЗОВЫЙ</small></div>
+                <div className="shop-card-info">
+                  <div><h3>{gift.name}</h3><span>{gift.collection}</span></div>
+                  <div className="shop-price">◆ {money(gift.price)} <small>TON</small></div>
+                  <button className="buy-button" onClick={() => buyBaseGift(gift)}>Купить <ArrowRight size={14} /></button>
+                </div>
+              </article>)}
+            </div>
+          </section>}
+
+          {tab === "inventory" && <section className="page-section">
+            <div className="section-kicker">YOUR COLLECTION</div>
+            <h1 className="page-title">Мой <span>инвентарь</span></h1>
+            <p className="page-subtitle">Все подарки, которые ты приобрёл в магазине или на маркетплейсе.</p>
+            <div className="panel inventory-panel"><div className="panel-heading"><h2>Мои подарки</h2><span className="panel-count">{gifts.filter((gift) => gift.owned).length} предмета</span></div>
+              {gifts.filter((gift) => gift.owned).length === 0 ? <div className="inventory-empty"><div>🎁</div><b>Пока здесь пусто</b><span>Покупай подарки в магазине или на маркетплейсе — они появятся здесь.</span><button className="primary-button" onClick={() => setTab("shop")}>Открыть магазин <ArrowRight size={15} /></button></div> : gifts.filter((gift) => gift.owned).map((gift) => <div className="trade-row" key={gift.id}><div className="trade-emoji">{gift.emoji}</div><div className="trade-name"><b>{gift.name}</b><span>{gift.rarity} · {gift.seller === "@you" ? "Базовый подарок" : "Коллекционный"}</span></div><b className="trade-amount up">{money(gift.price)} TON</b><button className="outline-button small" onClick={() => { setSelected(gift); setShowSell(true); }}>Продать</button></div>)}
+            </div>
+          </section>}
+
           {tab === "history" && <section className="page-section"><div className="section-kicker">ACTIVITY</div><h1 className="page-title">История <span>трейдов</span></h1><p className="page-subtitle">Все твои покупки и продажи в одном месте.</p><div className="history-summary"><div><small>ВСЕГО СДЕЛОК</small><b>{trades.length}</b></div><div><small>ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div><small>ПРОДАЖИ</small><b>{trades.filter((trade) => trade.type === "Продажа").length}</b></div></div><div className="panel"><div className="panel-heading"><h2>Последние операции</h2><span className="panel-count">{trades.length} операций</span></div>{trades.map((trade) => <div className="trade-row" key={trade.id}><div className="trade-emoji">{trade.emoji}</div><div className="trade-name"><b>{trade.title}</b><span>{trade.date}</span></div><span className={trade.type === "Покупка" ? "trade-type buy" : "trade-type sell"}>{trade.type}</span><b className={trade.type === "Покупка" ? "trade-amount down" : "trade-amount up"}>{trade.type === "Покупка" ? "−" : "+"}{money(trade.price)} TON</b></div>)}</div></section>}
 
           {tab === "settings" && <section className="page-section"><div className="section-kicker">PREFERENCES</div><h1 className="page-title">Твои <span>настройки</span></h1><p className="page-subtitle">Настрой платформу под свой стиль торговли.</p><div className="panel settings-panel"><div className="panel-heading"><h2>Интерфейс</h2><span className="settings-symbol"><Settings2 size={17} /></span></div><div className="setting-row"><div><b>Компактный режим</b><span>Больше лотов на одном экране</span></div><button className={compact ? "toggle on" : "toggle"} onClick={() => setCompact(!compact)}><i /></button></div><div className="setting-row"><div><b>Push-уведомления</b><span>Новости рынка и изменения цен</span></div><button className={notifications ? "toggle on" : "toggle"} onClick={() => setNotifications(!notifications)}><i /></button></div><div className="setting-row"><div><b>Валюта отображения</b><span>Основная валюта баланса и лотов</span></div><span className="setting-value">TON <ChevronDown size={14} /></span></div></div><div className="panel security-panel"><div className="security-icon"><ShieldCheck size={21} /></div><div><b>Твои активы под контролем</b><span>Это демонстрационный режим. Реальные кошельки пока не подключены.</span></div></div></section>}
 
-          {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div><div className="panel inventory-panel"><div className="panel-heading"><h2>Мои подарки</h2><span className="panel-count">{gifts.filter((gift) => gift.owned).length} предмета</span></div>{gifts.filter((gift) => gift.owned).length === 0 ? <div className="inventory-empty"><div>🎁</div><b>Пока здесь пусто</b><span>Покупай подарки на рынке — они появятся здесь.</span><button className="primary-button" onClick={() => setTab("market")}>Перейти на рынок <ArrowRight size={15} /></button></div> : gifts.filter((gift) => gift.owned).map((gift) => <div className="trade-row" key={gift.id}><div className="trade-emoji">{gift.emoji}</div><div className="trade-name"><b>{gift.name}</b><span>{gift.rarity}</span></div><b className="trade-amount up">{money(gift.price)} TON</b><button className="outline-button small" onClick={() => { setSelected(gift); setShowSell(true); }}>Продать</button></div>)}</div></section>}
+          {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div></section>}
         </div>
         <footer className="footer"><span>© 2026 NFT RESLLR</span><span>MADE FOR THE GIFT HUNTERS <span className="footer-star">✳</span></span><span>COLLECTIBLE ARTWORK: GiftChanges API</span></footer>
       </main>
