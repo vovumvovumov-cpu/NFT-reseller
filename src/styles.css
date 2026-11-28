@@ -85,6 +85,22 @@
 .buy-button:hover{background:#3390ec;color:#fff;border-color:#3390ec}
 
 
-/* White page background */
-html, body, #root { background: #ffffff !important; }
-body { background-color: #ffffff !important; }
+
+
+/* White artwork canvas inside NFT marketplace cards; keep the app theme unchanged. */
+.gift-visual,
+.gift-visual.violet,
+.gift-visual.blue,
+.gift-visual.amber,
+.gift-visual.pink,
+.gift-visual.gold {
+  background: #fff !important;
+}
+.gift-visual .visual-noise { opacity: 0; }
+.gift-visual .rarity-tag {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+.gift-visual .visual-index { color: #64748b; }
+.gift-thumbnail-image { filter: drop-shadow(0 8px 10px #0f172a18); }
