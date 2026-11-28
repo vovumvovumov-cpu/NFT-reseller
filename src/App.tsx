@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import lottie, { type AnimationItem } from "lottie-web";
 import {
-  ArrowDownUp, ArrowRight, Bell, Check, ChevronDown, CircleHelp,
-  Compass, Gem, Heart, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
-  Sparkles, TrendingUp, UserRound, X, Zap
+  ArrowRight, Check, ChevronDown,
+  Compass, Gem, LayoutGrid, Search, Settings2, ShieldCheck,
+  Sparkles, UserRound, X
 } from "lucide-react";
 
 type Gift = {
@@ -303,7 +303,7 @@ function App() {
           <span className="brand-mark"><Gem size={22} /></span>
           <span>NFT<span className="brand-light">RESLLR</span><small>GIFT TRADING TERMINAL</small></span>
         </a>
-        <div className="side-label">МЕНЮ</div>
+
         <nav className="side-nav">
           {nav.map(({ id, label, icon: Icon }) => (
             <button key={id} className={`nav-link ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
@@ -312,47 +312,20 @@ function App() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="market-status"><span className="status-pulse" /><span>MARKET IS LIVE</span><b>●</b></div>
-          <div className="sidebar-help"><div className="help-icon"><CircleHelp size={17} /></div><div><b>Нужна помощь?</b><span>Загляни в гайд платформы</span></div><ArrowRight size={15} /></div>
           <div className="sidebar-user"><div className="avatar">V</div><div><b>vovum</b><span>Pro reseller</span></div><button aria-label="Открыть профиль" onClick={() => setTab("profile")}><ChevronDown size={16} /></button></div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs"><span>WORKSPACE</span><span className="crumb-slash">/</span><b>{nav.find((item) => item.id === tab)?.label.toUpperCase()}</b></div>
+          <div className="breadcrumbs"><b>{nav.find((item) => item.id === tab)?.label}</b></div>
           <div className="top-actions">
-            <div className="network-pill"><span /> TON NETWORK</div>
-            <button className="icon-button notification-button" aria-label="Уведомления" onClick={() => notify("Новых уведомлений пока нет")}><Bell size={18} /><i /></button>
-            <div className="top-divider" />
-            <button className="balance-pill" onClick={() => setTab("profile")}><span className="ton-symbol">◆</span><span><small>МОЙ БАЛАНС</small><b>{money(balance)} TON</b></span><ArrowRight size={15} /></button>
+            <button className="balance-pill" onClick={() => setTab("profile")}><span className="ton-symbol">◆</span><span><small>БАЛАНС</small><b>{money(balance)} TON</b></span></button>
           </div>
         </header>
 
         <div className="content-wrap">
           {tab === "market" && <>
-            <section className="hero">
-              <div className="hero-copy">
-                <div className="eyebrow"><span className="eyebrow-line" /> THE GIFT EXCHANGE <span className="eyebrow-live">● LIVE</span></div>
-                <h1>Лови момент.<br /><span>Забирай профит.</span></h1>
-                <p>Покупай редкие Telegram-подарки ниже рынка,<br className="desktop-break" /> следи за ценой и забирай свою прибыль.</p>
-                <button className="primary-button" onClick={() => document.getElementById("market-list")?.scrollIntoView({ behavior: "smooth" })}>Исследовать рынок <ArrowRight size={17} /></button>
-              </div>
-              <div className="hero-art" aria-hidden="true">
-                <div className="orbit orbit-one" /><div className="orbit orbit-two" />
-                <div className="hero-glow" /><div className="hero-crystal">💎</div>
-                <div className="float-card float-card-top"><span>↗</span><div><small>FLOOR PRICE</small><b>+12.8%</b></div></div>
-                <div className="float-card float-card-bottom"><span>✦</span><div><small>RARE FIND</small><b>Plush Pepe</b></div></div>
-              </div>
-              <div className="hero-index">01 <span>/</span> 04</div>
-            </section>
-
-            <section className="stats-grid">
-              <div className="stat-card"><div className="stat-top"><span>ОБЪЁМ РЫНКА</span><span className="stat-icon"><LayoutGrid size={16} /></span></div><div className="stat-value">248.6K <small>TON</small></div><div className="stat-foot positive"><TrendingUp size={14} /> +8.24% <span>за 24 часа</span></div><div className="sparkline"><svg viewBox="0 0 120 30" preserveAspectRatio="none"><path d="M0 25 L12 21 L22 24 L33 13 L45 18 L57 10 L69 15 L80 7 L92 12 L105 3 L120 5" /></svg></div></div>
-              <div className="stat-card"><div className="stat-top"><span>АКТИВНЫЕ ЛОТЫ</span><span className="stat-icon"><Zap size={16} /></span></div><div className="stat-value">1,842</div><div className="stat-foot"><span className="live-mini" /> <span>Сейчас на площадке</span></div><div className="stat-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div></div>
-              <div className="stat-card"><div className="stat-top"><span>СРЕДНЯЯ ДОХОДНОСТЬ</span><span className="stat-icon"><TrendingUp size={16} /></span></div><div className="stat-value">14.8<small>%</small></div><div className="stat-foot positive"><TrendingUp size={14} /> +2.6% <span>к прошлой неделе</span></div><div className="stat-progress"><span /></div></div>
-            </section>
-
             <section className="market-section" id="market-list">
               <div className="section-heading"><div><div className="section-kicker">DISCOVER</div><h2>Маркетплейс <span className="count-badge">06</span></h2><p>Подобрали интересные лоты для твоего следующего трейда.</p></div><button className="view-all" onClick={() => { setCategory("Все"); setQuery(""); }}>Сбросить фильтры <ArrowRight size={15} /></button></div>
               <div className="market-toolbar">
@@ -401,8 +374,7 @@ function App() {
 
           {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div></section>}
         </div>
-        <footer className="footer"><span>© 2026 NFT RESLLR</span><span>MADE FOR THE GIFT HUNTERS <span className="footer-star">✳</span></span><span>COLLECTIBLE ARTWORK: GiftChanges API</span></footer>
-      </main>
+        </main>
 
       <nav className="mobile-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><Icon size={19} /><span>{label}</span></button>)}</nav>
 
