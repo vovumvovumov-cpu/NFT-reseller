@@ -39,3 +39,20 @@
 .modal-art .gift-art-editor{width:100%}
 .modal-art .gift-art-wrap{background-color:transparent}
 @media(max-width:480px){.gift-variant-controls{grid-template-columns:1.2fr 1fr .8fr;gap:5px}.gift-variant-controls select{font-size:8px;padding:0 4px}}
+
+
+/* Base gift shop: intentionally uncustomized gifts */
+.shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.shop-card{overflow:hidden;background:#11151f;border:1px solid #252b39;border-radius:12px;transition:.2s}
+.shop-card:hover{transform:translateY(-3px);border-color:#526347}
+.shop-art{height:160px;position:relative;display:grid;place-items:center;background:#171b25;border-bottom:1px solid #252b39}
+.shop-art>span{font-size:76px;filter:drop-shadow(0 10px 12px #0008)}
+.shop-art small{position:absolute;top:10px;left:10px;padding:4px 7px;border-radius:4px;background:#252b38;color:#aeb6c5;font-size:7px;letter-spacing:1px}
+.shop-card-info{padding:13px}
+.shop-card-info h3{margin:0 0 4px;font-size:12px}
+.shop-card-info>div:first-child>span{font-size:9px;color:#7f8798}
+.shop-price{margin:13px 0;font-size:13px;font-weight:800;color:#e8edf4}
+.shop-price small{font-size:8px;color:#858c9c}
+.shop-card-info .buy-button{width:100%;justify-content:center;padding:9px}
+@media(max-width:800px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shop-art{height:135px}.shop-art>span{font-size:64px}}
+@media(max-width:480px){.shop-grid{gap:8px}.shop-art{height:118px}.shop-art>span{font-size:53px}.shop-card-info{padding:9px}.shop-card-info h3{font-size:10px}.shop-price{font-size:11px}}
