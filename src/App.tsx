@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import lottie, { type AnimationItem } from "lottie-web";
 import {
-  ArrowRight, Check, ChevronDown,
-  Compass, Gem, LayoutGrid, Search, Settings2, ShieldCheck,
+  ArrowDownUp, ArrowRight, Check, ChevronDown, Heart,
+  Compass, Gem, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
   Sparkles, UserRound, X
 } from "lucide-react";
 
