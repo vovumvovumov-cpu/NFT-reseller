@@ -24,3 +24,18 @@
 .modal-art .gift-art-wrap{width:140px;height:140px}
 .gift-art-loading{position:absolute;width:72px;height:72px;border:1px solid #ffffff16;border-top-color:#b5f58c;border-radius:50%;animation:gift-model-spin 1.2s linear infinite;opacity:.5}
 @keyframes gift-model-spin{to{transform:rotate(360deg)}}
+
+/* Gift variant editor */
+.gift-art-editor{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.gift-art-wrap.gift-backdrop-mint{background:radial-gradient(circle at 50% 45%,#b5f3b550,transparent 58%),linear-gradient(140deg,#1d4037,#172a2a 65%,#18202b)}
+.gift-art-wrap.gift-backdrop-violet{background:radial-gradient(circle at 50% 45%,#b69aff6b,transparent 58%),linear-gradient(140deg,#392c59,#211d36)}
+.gift-art-wrap.gift-backdrop-blue{background:radial-gradient(circle at 50% 45%,#7dc5ff70,transparent 58%),linear-gradient(140deg,#1b3d58,#172536)}
+.gift-art-wrap.gift-backdrop-amber{background:radial-gradient(circle at 50% 45%,#ffc36b72,transparent 58%),linear-gradient(140deg,#59402b,#2d251e)}
+.gift-art-symbol{position:absolute;inset:auto 12px 9px auto;z-index:3;color:#ffffff55;font-size:19px;pointer-events:none}
+.gift-variant-controls{width:100%;display:grid;grid-template-columns:1.4fr 1fr .8fr;gap:7px;margin:0 0 15px}
+.gift-variant-controls label{display:flex;flex-direction:column;gap:5px;color:#8f98a9;font-size:7px;font-weight:800;letter-spacing:1px}
+.gift-variant-controls select{width:100%;min-width:0;height:34px;padding:0 7px;border:1px solid #343d4c;border-radius:6px;background:#0e131d;color:#dfe4ec;font-size:9px;letter-spacing:0;outline:none}
+.gift-variant-controls select:focus{border-color:#a7f36b}
+.modal-art .gift-art-editor{width:100%}
+.modal-art .gift-art-wrap{background-color:transparent}
+@media(max-width:480px){.gift-variant-controls{grid-template-columns:1.2fr 1fr .8fr;gap:5px}.gift-variant-controls select{font-size:8px;padding:0 4px}}
