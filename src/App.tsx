@@ -141,6 +141,33 @@ const initialTrades: Trade[] = [
   { id: 103, title: "Berry Box", emoji: "🫐", type: "Покупка", price: 49, date: "Вчера, 12:41" },
 ];
 
+
+function GiftThumbnail({ gift }: { gift: Gift }) {
+  const [imageUrl, setImageUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const slug = giftSlug(gift.name);
+    fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`)
+      .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
+      .then((payload) => {
+        const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
+        if (!model?.name) throw new Error("No model");
+        const url = model.documentId
+          ? `https://api.changes.tg/document/${encodeURIComponent(model.documentId)}.png`
+          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png`;
+        if (active) setImageUrl(url);
+      })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [gift.name]);
+
+  if (failed || !imageUrl) return <span className="gift-thumbnail-placeholder" aria-label={gift.name}>{failed ? gift.name.slice(0, 1) : "…"}</span>;
+  return <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+}
+
 function App() {
   const [tab, setTab] = useState("market");
   const [category, setCategory] = useState("Все");
@@ -335,7 +362,7 @@ function App() {
               <div className="category-row">{["Все", "Популярное", "Новинки", "Редкие"].map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}{item === "Все" && <span>06</span>}</button>)}<button className="filter-button" onClick={() => setSort(sort === "Сначала дешевле" ? "Сначала дороже" : "Сначала дешевле")}><ListFilter size={15} /> Фильтр</button></div>
               <div className="gift-grid">
                 {filtered.map((gift) => <article className="gift-card" key={gift.id}>
-                  <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><span className="gift-card-emoji" aria-hidden="true">{gift.emoji}</span><span className="visual-index">0{gift.id} / GIFT</span></div>
+                  <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><GiftThumbnail gift={gift} /><span className="visual-index">0{gift.id} / GIFT</span></div>
                   <div className="gift-info"><div className="gift-title-row"><div><h3>{gift.name}</h3><span>{gift.collection}</span></div><span className={gift.change >= 0 ? "change positive" : "change negative"}>{gift.change >= 0 ? "+" : ""}{gift.change}%</span></div><div className="gift-meta"><div><small>ТЕКУЩАЯ ЦЕНА</small><b><span className="ton-symbol">◆</span> {money(gift.price)} <small>TON</small></b></div><div className="floor-price"><small>FLOOR</small><b>{money(gift.floor)} TON</b></div></div><div className="gift-card-footer"><span className="seller"><span className="seller-avatar">{gift.seller.slice(1, 2).toUpperCase()}</span>{gift.seller}</span><button className="buy-button" onClick={() => setSelected(gift)}>{gift.owned ? "Мой лот" : "Купить"} <ArrowRight size={14} /></button></div></div>
                 </article>)}
                 {filtered.length === 0 && <div className="empty-state">Ничего не найдено. Попробуй изменить запрос.</div>}
