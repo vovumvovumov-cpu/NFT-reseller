@@ -14,7 +14,8 @@
   "dependencies": {
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "lottie-web": "^5.12.2"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",
@@ -22,6 +23,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "typescript": "~5.7.2",
-    "vite": "^6.0.7"
+    "vite": "^6.0.7",
+    "@types/lottie-web": "^5.0.7"
   }
 }
