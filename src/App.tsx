@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownUp, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3,
   Compass, Gem, Heart, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
-  Sparkles, TrendingDown, TrendingUp, UserRound, Wallet, X, Zap
+  Sparkles, TrendingUp, UserRound, X, Zap
 } from "lucide-react";
 
 type Gift = {
