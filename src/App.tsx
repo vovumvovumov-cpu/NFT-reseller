@@ -39,7 +39,45 @@ const initialGifts: Gift[] = [
 ];
 
 const money = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-const giftArtwork = (name: string) => `https://api.changes.tg/original/${encodeURIComponent(name)}.png?size=512`;
+const giftSlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
+  const [artUrl, setArtUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setArtUrl("");
+    setFailed(false);
+    const slug = giftSlug(gift.name);
+    fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`)
+      .then((response) => {
+        if (!response.ok) throw new Error("Gift metadata unavailable");
+        return response.json();
+      })
+      .then((data) => {
+        if (!active) return;
+        const models = Array.isArray(data.models) ? data.models : [];
+        const model = models.find((item: any) => item && !item.crafted) || models[0];
+        if (model?.name) {
+          setArtUrl(`https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png?size=512`);
+        } else if (data.giftId) {
+          setArtUrl(`https://api.changes.tg/original/${encodeURIComponent(String(data.giftId))}.png?size=512`);
+        } else {
+          throw new Error("No artwork in gift metadata");
+        }
+      })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [gift.name]);
+
+  return (
+    <div className={large ? "gift-art-wrap gift-art-large" : "gift-art-wrap"}>
+      {artUrl && !failed && <img className="gift-art-image" src={artUrl} alt={`${gift.name} — Telegram collectible gift model`} loading="lazy" onError={() => setFailed(true)} />}
+      {(!artUrl || failed) && <span className="gift-emoji">{gift.emoji}</span>}
+    </div>
+  );
+}
 const initialTrades: Trade[] = [
   { id: 101, title: "Durov's Cap", emoji: "🧢", type: "Покупка", price: 79, date: "Сегодня, 14:32" },
   { id: 102, title: "Magic Potion", emoji: "🧪", type: "Продажа", price: 46, date: "Вчера, 19:08" },
@@ -228,7 +266,7 @@ function App() {
               <div className="category-row">{["Все", "Популярное", "Новинки", "Редкие"].map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}{item === "Все" && <span>06</span>}</button>)}<button className="filter-button" onClick={() => setSort(sort === "Сначала дешевле" ? "Сначала дороже" : "Сначала дешевле")}><ListFilter size={15} /> Фильтр</button></div>
               <div className="gift-grid">
                 {filtered.map((gift) => <article className="gift-card" key={gift.id}>
-                  <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><div className="gift-art-wrap"><img className="gift-art-image" src={giftArtwork(gift.name)} alt={`${gift.name} — Telegram gift`} loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} /><span className="gift-emoji">{gift.emoji}</span></div><span className="visual-index">0{gift.id} / GIFT</span></div>
+                  <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><GiftArtwork gift={gift} /><span className="visual-index">0{gift.id} / GIFT</span></div>
                   <div className="gift-info"><div className="gift-title-row"><div><h3>{gift.name}</h3><span>{gift.collection}</span></div><span className={gift.change >= 0 ? "change positive" : "change negative"}>{gift.change >= 0 ? "+" : ""}{gift.change}%</span></div><div className="gift-meta"><div><small>ТЕКУЩАЯ ЦЕНА</small><b><span className="ton-symbol">◆</span> {money(gift.price)} <small>TON</small></b></div><div className="floor-price"><small>FLOOR</small><b>{money(gift.floor)} TON</b></div></div><div className="gift-card-footer"><span className="seller"><span className="seller-avatar">{gift.seller.slice(1, 2).toUpperCase()}</span>{gift.seller}</span><button className="buy-button" onClick={() => setSelected(gift)}>{gift.owned ? "Мой лот" : "Купить"} <ArrowRight size={14} /></button></div></div>
                 </article>)}
                 {filtered.length === 0 && <div className="empty-state">Ничего не найдено. Попробуй изменить запрос.</div>}
@@ -242,12 +280,12 @@ function App() {
 
           {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div><div className="panel inventory-panel"><div className="panel-heading"><h2>Мои подарки</h2><span className="panel-count">{gifts.filter((gift) => gift.owned).length} предмета</span></div>{gifts.filter((gift) => gift.owned).length === 0 ? <div className="inventory-empty"><div>🎁</div><b>Пока здесь пусто</b><span>Покупай подарки на рынке — они появятся здесь.</span><button className="primary-button" onClick={() => setTab("market")}>Перейти на рынок <ArrowRight size={15} /></button></div> : gifts.filter((gift) => gift.owned).map((gift) => <div className="trade-row" key={gift.id}><div className="trade-emoji">{gift.emoji}</div><div className="trade-name"><b>{gift.name}</b><span>{gift.rarity}</span></div><b className="trade-amount up">{money(gift.price)} TON</b><button className="outline-button small" onClick={() => { setSelected(gift); setShowSell(true); }}>Продать</button></div>)}</div></section>}
         </div>
-        <footer className="footer"><span>© 2026 NFT RESLLR</span><span>MADE FOR THE GIFT HUNTERS <span className="footer-star">✳</span></span><span>ARTWORK DATA: thanks to @GiftChanges for this API</span></footer>
+        <footer className="footer"><span>© 2026 NFT RESLLR</span><span>MADE FOR THE GIFT HUNTERS <span className="footer-star">✳</span></span><span>COLLECTIBLE ARTWORK: GiftChanges API</span></footer>
       </main>
 
       <nav className="mobile-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><Icon size={19} /><span>{label}</span></button>)}</nav>
 
-      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className={`modal-art ${selected.tone}`}><img className="modal-gift-image" src={giftArtwork(selected.name)} alt={`${selected.name} — Telegram gift`} onError={(event) => { event.currentTarget.style.display = "none"; }} /><span>{selected.emoji}</span></div><div className="modal-kicker">TELEGRAM GIFT · {selected.rarity.toUpperCase()}</div><h2>{selected.name}</h2><p>Коллекционный подарок от сообщества Telegram.</p><div className="modal-price"><span>Цена лота</span><b>◆ {money(selected.price)} TON</b></div><div className="modal-price muted"><span>Цена пола</span><b>{money(selected.floor)} TON</b></div><button className="primary-button modal-buy" onClick={() => selected.owned ? (setSelected(null), setShowSell(true)) : buyGift(selected)}>{selected.owned ? "Продать подарок" : "Подтвердить покупку"} <ArrowRight size={16} /></button><div className="modal-note"><ShieldCheck size={14} /> Безопасная демо-сделка · реальные TON не списываются</div></div></div>}
+      {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className={`modal-art ${selected.tone}`}><GiftArtwork gift={selected} large /></div><div className="modal-kicker">TELEGRAM GIFT · {selected.rarity.toUpperCase()}</div><h2>{selected.name}</h2><p>Коллекционный подарок от сообщества Telegram.</p><div className="modal-price"><span>Цена лота</span><b>◆ {money(selected.price)} TON</b></div><div className="modal-price muted"><span>Цена пола</span><b>{money(selected.floor)} TON</b></div><button className="primary-button modal-buy" onClick={() => selected.owned ? (setSelected(null), setShowSell(true)) : buyGift(selected)}>{selected.owned ? "Продать подарок" : "Подтвердить покупку"} <ArrowRight size={16} /></button><div className="modal-note"><ShieldCheck size={14} /> Безопасная демо-сделка · реальные TON не списываются</div></div></div>}
 
       {showSell && selected && <div className="modal-backdrop" onClick={() => setShowSell(false)}><div className="modal sell-modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={() => setShowSell(false)}><X size={18} /></button><div className="modal-kicker">CREATE LISTING</div><h2>Продать {selected.name}</h2><p>Укажи цену, по которой хочешь выставить подарок.</p><label className="price-input-label">ЦЕНА В TON</label><div className="price-input"><span>◆</span><input value={sellPrice} onChange={(event) => setSellPrice(event.target.value)} inputMode="decimal" /><small>TON</small></div><button className="primary-button modal-buy" onClick={sellGift}>Выставить лот <ArrowRight size={16} /></button><div className="modal-note"><Check size={14} /> Демо-режим: продажа будет отражена в истории</div></div></div>}
 
