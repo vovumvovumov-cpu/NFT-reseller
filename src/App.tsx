@@ -42,62 +42,96 @@ const initialGifts: Gift[] = [
 const money = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const giftSlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-type GiftModel = { name?: string; crafted?: boolean; rarity?: number; rarityTier?: string };
+type GiftModel = { name?: string; crafted?: boolean; rarity?: number; rarityTier?: string; documentId?: string };
+const backdropChoices = [
+  { id: "mint", label: "Мята", color: "mint" },
+  { id: "violet", label: "Аметист", color: "violet" },
+  { id: "blue", label: "Лёд", color: "blue" },
+  { id: "amber", label: "Янтарь", color: "amber" },
+];
+const symbolChoices = ["✦", "❖", "✧", "✺"];
 
 function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<AnimationItem | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const [models, setModels] = useState<GiftModel[]>([]);
+  const [modelIndex, setModelIndex] = useState(0);
+  const [backdrop, setBackdrop] = useState(gift.tone);
+  const [symbolIndex, setSymbolIndex] = useState(0);
 
+  useEffect(() => {
+    let active = true;
+    const slug = giftSlug(gift.name);
+    fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`)
+      .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
+      .then((payload) => {
+        if (!active) return;
+        const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const available = list.filter((item) => item?.name);
+        setModels(available);
+        const first = available.findIndex((item) => !item.crafted);
+        setModelIndex(first >= 0 ? first : 0);
+      })
+      .catch(() => { if (active) setModels([]); });
+    return () => { active = false; };
+  }, [gift.name]);
+
+  const selectedModel = models[modelIndex];
   useEffect(() => {
     let active = true;
     let currentAnimation: AnimationItem | null = null;
     setStatus("loading");
-    const slug = giftSlug(gift.name);
-
+    if (animationRef.current) { animationRef.current.destroy(); animationRef.current = null; }
     const renderGift = async () => {
       try {
-        const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
-        if (!response.ok) throw new Error("Models unavailable");
-        const payload = await response.json();
-        const models: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-        const model = models.find((item) => item?.name && !item.crafted) || models.find((item) => item?.name);
-        if (!model?.name) throw new Error("No model listed");
-
-        const animationResponse = await fetch(`https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.json`);
-        if (!animationResponse.ok) throw new Error("Animation unavailable");
-        const animationData = await animationResponse.json();
+        if (!selectedModel?.name) throw new Error("No model listed");
+        const slug = giftSlug(gift.name);
+        const route = selectedModel.documentId
+          ? `https://api.changes.tg/document/${encodeURIComponent(selectedModel.documentId)}.json`
+          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(selectedModel.name)}.json`;
+        const response = await fetch(route);
+        if (!response.ok) throw new Error("Animation unavailable");
+        const animationData = await response.json();
         if (!active || !containerRef.current) return;
-
         currentAnimation = lottie.loadAnimation({
-          container: containerRef.current,
-          renderer: "svg",
-          loop: true,
-          autoplay: true,
-          animationData,
-          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+          container: containerRef.current, renderer: "svg", loop: true, autoplay: true,
+          animationData, rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
         });
         animationRef.current = currentAnimation;
         currentAnimation.addEventListener("DOMLoaded", () => { if (active) setStatus("ready"); });
         currentAnimation.addEventListener("data_failed", () => { if (active) setStatus("fallback"); });
-      } catch {
-        if (active) setStatus("fallback");
-      }
+      } catch { if (active) setStatus("fallback"); }
     };
-
     void renderGift();
-    return () => {
-      active = false;
-      currentAnimation?.destroy();
-      if (animationRef.current === currentAnimation) animationRef.current = null;
-    };
-  }, [gift.name]);
+    return () => { active = false; currentAnimation?.destroy(); };
+  }, [gift.name, selectedModel?.name, selectedModel?.documentId]);
 
   return (
-    <div className={large ? "gift-art-wrap gift-art-large" : "gift-art-wrap"}>
-      <div ref={containerRef} className={`gift-lottie ${status === "ready" ? "is-ready" : ""}`} aria-label={`${gift.name} animated Telegram collectible model`} />
-      {status !== "ready" && <span className="gift-emoji">{gift.emoji}</span>}
-      {status === "loading" && <span className="gift-art-loading" aria-hidden="true" />}
+    <div className={large ? "gift-art-editor" : "gift-art-editor"}>
+      <div className={`gift-art-wrap ${large ? "gift-art-large" : ""} gift-backdrop-${backdrop}`}>
+        <span className="gift-art-symbol" aria-hidden="true">{symbolChoices[symbolIndex]}</span>
+        <div ref={containerRef} className={`gift-lottie ${status === "ready" ? "is-ready" : ""}`} aria-label={`${gift.name} animated Telegram collectible model`} />
+        {status !== "ready" && <span className="gift-emoji">{gift.emoji}</span>}
+        {status === "loading" && <span className="gift-art-loading" aria-hidden="true" />}
+      </div>
+      {large && <div className="gift-variant-controls">
+        <label>МОДЕЛЬ
+          <select value={String(modelIndex)} onChange={(event) => setModelIndex(Number(event.target.value))} disabled={!models.length}>
+            {models.length ? models.map((model, index) => <option key={model.documentId || model.name || index} value={index}>{model.name}{model.crafted ? " · crafted" : ""}</option>) : <option value="0">Стандартная модель</option>}
+          </select>
+        </label>
+        <label>ФОН
+          <select value={backdrop} onChange={(event) => setBackdrop(event.target.value)}>
+            {backdropChoices.map((choice) => <option key={choice.id} value={choice.color}>{choice.label}</option>)}
+          </select>
+        </label>
+        <label>СИМВОЛ
+          <select value={String(symbolIndex)} onChange={(event) => setSymbolIndex(Number(event.target.value))}>
+            {symbolChoices.map((symbol, index) => <option key={symbol} value={index}>{symbol}</option>)}
+          </select>
+        </label>
+      </div>}
     </div>
   );
 }
