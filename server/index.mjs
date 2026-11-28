@@ -116,6 +116,47 @@ const server = createServer(async (request, response) => {
     }
   }
 
+  if (request.method === "GET" || request.method === "HEAD") {
+    try {
+      const distDir = join(root, "..", "dist");
+      const requestedPath = decodeURIComponent(url.pathname);
+      const relativePath = requestedPath === "/" ? "index.html" : requestedPath.replace(/^\\/+/, "");
+      let filePath = join(distDir, relativePath);
+      if (!filePath.startsWith(distDir)) {
+        return send(response, 400, { error: "Некорректный путь" });
+      }
+      let file;
+      try {
+        file = await readFile(filePath);
+      } catch {
+        filePath = join(distDir, "index.html");
+        file = await readFile(filePath);
+      }
+      const extension = filePath.split(".").pop();
+      const contentTypes = {
+        html: "text/html; charset=utf-8",
+        js: "text/javascript; charset=utf-8",
+        css: "text/css; charset=utf-8",
+        svg: "image/svg+xml",
+        png: "image/png",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        webp: "image/webp",
+        ico: "image/x-icon",
+        json: "application/json; charset=utf-8",
+        woff: "font/woff",
+        woff2: "font/woff2",
+      };
+      response.writeHead(200, {
+        "Content-Type": contentTypes[extension] || "application/octet-stream",
+        "Cache-Control": extension === "html" ? "no-cache" : "public, max-age=31536000, immutable",
+      });
+      return response.end(request.method === "HEAD" ? undefined : file);
+    } catch {
+      return send(response, 404, { error: "Фронтенд ещё не собран" });
+    }
+  }
+
   return send(response, 404, { error: "Маршрут не найден" });
 });
 
