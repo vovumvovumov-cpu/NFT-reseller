@@ -120,7 +120,7 @@ const server = createServer(async (request, response) => {
     try {
       const distDir = join(root, "..", "dist");
       const requestedPath = decodeURIComponent(url.pathname);
-      const relativePath = requestedPath === "/" ? "index.html" : requestedPath.replace(/^\\/+/, "");
+      const relativePath = requestedPath === "/" ? "index.html" : (requestedPath.startsWith("/") ? requestedPath.slice(1) : requestedPath);
       let filePath = join(distDir, relativePath);
       if (!filePath.startsWith(distDir)) {
         return send(response, 400, { error: "Некорректный путь" });
