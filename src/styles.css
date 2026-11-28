@@ -11,3 +11,16 @@
 .gift-art-large{width:140px;height:140px}
 .modal-art{position:relative;overflow:hidden}
 .modal-art .gift-art-image{filter:drop-shadow(0 10px 14px #0008)}
+
+
+/* Animated Telegram collectible models (Lottie JSON from GiftChanges) */
+.gift-art-wrap{position:relative;z-index:1;width:112px;height:112px;display:grid;place-items:center}
+.gift-lottie{position:absolute;inset:0;width:100%;height:100%;z-index:2;opacity:0;transition:opacity .25s ease;filter:drop-shadow(0 12px 12px #0008)}
+.gift-lottie.is-ready{opacity:1}
+.gift-lottie svg{width:100%!important;height:100%!important;overflow:visible}
+.gift-art-wrap .gift-emoji{position:relative;z-index:1;font-size:69px;filter:drop-shadow(0 12px 12px #0008)}
+.gift-art-large{width:140px;height:140px}
+.modal-art{position:relative;overflow:hidden}
+.modal-art .gift-art-wrap{width:140px;height:140px}
+.gift-art-loading{position:absolute;width:72px;height:72px;border:1px solid #ffffff16;border-top-color:#b5f58c;border-radius:50%;animation:gift-model-spin 1.2s linear infinite;opacity:.5}
+@keyframes gift-model-spin{to{transform:rotate(360deg)}}
