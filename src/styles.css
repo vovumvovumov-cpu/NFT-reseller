@@ -66,3 +66,20 @@
 .gift-thumbnail-image{position:relative;z-index:1;width:min(78%,190px);height:min(78%,190px);object-fit:contain;filter:drop-shadow(0 12px 12px #0008);transition:transform .3s}
 .gift-card:hover .gift-thumbnail-image{transform:rotate(3deg) scale(1.08)}
 .gift-thumbnail-placeholder{position:relative;z-index:1;display:grid;place-items:center;width:92px;height:92px;border-radius:26px;background:linear-gradient(145deg,#ffffff18,#ffffff05);border:1px solid #ffffff20;color:#ffffffa8;font-size:42px;font-weight:700}
+
+
+/* White NFT marketplace cards */
+.gift-card{background:#fff;border-color:#e5e7eb;box-shadow:0 2px 10px #1118270a}
+.gift-card:hover{border-color:#cbd5e1;box-shadow:0 12px 28px #11182714}
+.gift-info{color:#172033}
+.gift-title-row h3{color:#172033}
+.gift-title-row>div>span{color:#64748b}
+.gift-meta{border-top-color:#e5e7eb;border-bottom-color:#e5e7eb}
+.gift-meta small{color:#64748b}
+.gift-meta b{color:#172033}
+.gift-meta b small{color:#64748b}
+.floor-price b{color:#334155}
+.seller{color:#64748b}
+.seller-avatar{background:#e2e8f0;color:#334155}
+.buy-button{border-color:#cfe4ff;background:#eaf4ff;color:#1672c4}
+.buy-button:hover{background:#3390ec;color:#fff;border-color:#3390ec}
