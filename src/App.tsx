@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import lottie, { type AnimationItem } from "lottie-web";
 import {
   ArrowDownUp, ArrowRight, Bell, Check, ChevronDown, CircleHelp, Clock3,
   Compass, Gem, Heart, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
@@ -41,40 +42,62 @@ const initialGifts: Gift[] = [
 const money = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const giftSlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+type GiftModel = { name?: string; crafted?: boolean; rarity?: number; rarityTier?: string };
+
 function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
-  const [artUrl, setArtUrl] = useState("");
-  const [failed, setFailed] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<AnimationItem | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
 
   useEffect(() => {
     let active = true;
-    setArtUrl("");
-    setFailed(false);
+    let currentAnimation: AnimationItem | null = null;
+    setStatus("loading");
     const slug = giftSlug(gift.name);
-    fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`)
-      .then((response) => {
-        if (!response.ok) throw new Error("Gift metadata unavailable");
-        return response.json();
-      })
-      .then((data) => {
-        if (!active) return;
-        const models = Array.isArray(data.models) ? data.models : [];
-        const model = models.find((item: any) => item && !item.crafted) || models[0];
-        if (model?.name) {
-          setArtUrl(`https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png?size=512`);
-        } else if (data.giftId) {
-          setArtUrl(`https://api.changes.tg/original/${encodeURIComponent(String(data.giftId))}.png?size=512`);
-        } else {
-          throw new Error("No artwork in gift metadata");
-        }
-      })
-      .catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
+
+    const renderGift = async () => {
+      try {
+        const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
+        if (!response.ok) throw new Error("Models unavailable");
+        const payload = await response.json();
+        const models: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const model = models.find((item) => item?.name && !item.crafted) || models.find((item) => item?.name);
+        if (!model?.name) throw new Error("No model listed");
+
+        const animationResponse = await fetch(`https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.json`);
+        if (!animationResponse.ok) throw new Error("Animation unavailable");
+        const animationData = await animationResponse.json();
+        if (!active || !containerRef.current) return;
+
+        currentAnimation = lottie.loadAnimation({
+          container: containerRef.current,
+          renderer: "svg",
+          loop: true,
+          autoplay: true,
+          animationData,
+          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+        });
+        animationRef.current = currentAnimation;
+        currentAnimation.addEventListener("DOMLoaded", () => { if (active) setStatus("ready"); });
+        currentAnimation.addEventListener("data_failed", () => { if (active) setStatus("fallback"); });
+      } catch {
+        if (active) setStatus("fallback");
+      }
+    };
+
+    void renderGift();
+    return () => {
+      active = false;
+      currentAnimation?.destroy();
+      if (animationRef.current === currentAnimation) animationRef.current = null;
+    };
   }, [gift.name]);
 
   return (
     <div className={large ? "gift-art-wrap gift-art-large" : "gift-art-wrap"}>
-      {artUrl && !failed && <img className="gift-art-image" src={artUrl} alt={`${gift.name} — Telegram collectible gift model`} loading="lazy" onError={() => setFailed(true)} />}
-      {(!artUrl || failed) && <span className="gift-emoji">{gift.emoji}</span>}
+      <div ref={containerRef} className={`gift-lottie ${status === "ready" ? "is-ready" : ""}`} aria-label={`${gift.name} animated Telegram collectible model`} />
+      {status !== "ready" && <span className="gift-emoji">{gift.emoji}</span>}
+      {status === "loading" && <span className="gift-art-loading" aria-hidden="true" />}
     </div>
   );
 }
