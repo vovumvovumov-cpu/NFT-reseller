@@ -37,6 +37,18 @@ const initialGifts: Gift[] = [
   { id: 4, name: "Vintage Cigar", collection: "Telegram Gifts", emoji: "🚬", price: 210, change: 18.6, floor: 188, seller: "@oldmoney", rarity: "Legendary", tone: "amber", category: "Редкие" },
   { id: 5, name: "Magic Potion", collection: "Telegram Gifts", emoji: "🧪", price: 38, change: 3.1, floor: 35, seller: "@alchemy", rarity: "Uncommon", tone: "pink", category: "Новинки" },
   { id: 6, name: "Signet Ring", collection: "Telegram Gifts", emoji: "💍", price: 320, change: 9.4, floor: 295, seller: "@ringmaster", rarity: "Legendary", tone: "gold", category: "Редкие" },
+  { id: 7, name: "Eternal Rose", collection: "Telegram Gifts", emoji: "🌹", price: 95, change: 7.6, floor: 88, seller: "@rosevault", rarity: "Epic", tone: "pink", category: "Популярное" },
+  { id: 8, name: "Jelly Bunny", collection: "Telegram Gifts", emoji: "🐰", price: 72, change: 4.3, floor: 68, seller: "@bunnyton", rarity: "Rare", tone: "mint", category: "Новинки" },
+  { id: 9, name: "Santa Hat", collection: "Telegram Gifts", emoji: "🎅", price: 118, change: 8.1, floor: 109, seller: "@northstar", rarity: "Epic", tone: "amber", category: "Популярное" },
+  { id: 10, name: "Perfume Bottle", collection: "Telegram Gifts", emoji: "🧴", price: 64, change: -1.2, floor: 61, seller: "@scentlab", rarity: "Rare", tone: "violet", category: "Новинки" },
+  { id: 11, name: "Cookie Heart", collection: "Telegram Gifts", emoji: "🍪", price: 43, change: 2.9, floor: 40, seller: "@sweetdeal", rarity: "Uncommon", tone: "amber", category: "Новинки" },
+  { id: 12, name: "Precious Peach", collection: "Telegram Gifts", emoji: "🍑", price: 156, change: 11.4, floor: 145, seller: "@peachyton", rarity: "Legendary", tone: "pink", category: "Редкие" },
+  { id: 13, name: "Toy Bear", collection: "Telegram Gifts", emoji: "🧸", price: 82, change: 3.8, floor: 77, seller: "@toybox", rarity: "Rare", tone: "amber", category: "Популярное" },
+  { id: 14, name: "Sakura Flower", collection: "Telegram Gifts", emoji: "🌸", price: 134, change: 9.2, floor: 122, seller: "@sakuraton", rarity: "Epic", tone: "pink", category: "Редкие" },
+  { id: 15, name: "Lunar Snake", collection: "Telegram Gifts", emoji: "🐍", price: 188, change: 14.5, floor: 172, seller: "@lunartrade", rarity: "Legendary", tone: "mint", category: "Редкие" },
+  { id: 16, name: "Electric Skull", collection: "Telegram Gifts", emoji: "💀", price: 105, change: 6.7, floor: 98, seller: "@skullmarket", rarity: "Epic", tone: "violet", category: "Популярное" },
+  { id: 17, name: "Ginger Cookie", collection: "Telegram Gifts", emoji: "🍪", price: 57, change: 1.8, floor: 53, seller: "@gingerbox", rarity: "Uncommon", tone: "amber", category: "Новинки" },
+  { id: 18, name: "Mini Oscar", collection: "Telegram Gifts", emoji: "🏆", price: 245, change: 16.3, floor: 226, seller: "@goldenlot", rarity: "Legendary", tone: "gold", category: "Редкие" },
 ];
 
 const money = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -194,7 +206,7 @@ function App() {
         const saved = await response.json();
         if (!active) return;
         if (typeof saved.balance === "number") setBalance(saved.balance);
-        if (Array.isArray(saved.gifts)) setGifts(saved.gifts);
+        if (Array.isArray(saved.gifts)) setGifts([...initialGifts.map((seed) => saved.gifts.find((gift: Gift) => gift.id === seed.id) || seed), ...saved.gifts.filter((gift: Gift) => !initialGifts.some((seed) => seed.id === gift.id))]);
         if (Array.isArray(saved.trades)) setTrades(saved.trades);
         if (Array.isArray(saved.favorites)) setFavorites(saved.favorites);
         if (typeof saved.preferences?.notifications === "boolean") setNotifications(saved.preferences.notifications);
@@ -315,12 +327,12 @@ function App() {
         <div className="content-wrap">
           {tab === "market" && <>
             <section className="market-section" id="market-list">
-              <div className="section-heading"><div><div className="section-kicker">DISCOVER</div><h2>Маркетплейс <span className="count-badge">06</span></h2><p>Подобрали интересные лоты для твоего следующего трейда.</p></div><button className="view-all" onClick={() => { setCategory("Все"); setQuery(""); }}>Сбросить фильтры <ArrowRight size={15} /></button></div>
+              <div className="section-heading"><div><div className="section-kicker">DISCOVER</div><h2>Маркетплейс <span className="count-badge">{gifts.length.toString().padStart(2, "0")}</span></h2><p>Подобрали интересные лоты для твоего следующего трейда.</p></div><button className="view-all" onClick={() => { setCategory("Все"); setQuery(""); }}>Сбросить фильтры <ArrowRight size={15} /></button></div>
               <div className="market-toolbar">
                 <div className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти подарок или коллекцию..." /><kbd>⌘ K</kbd></div>
                 <div className="sort-box"><ArrowDownUp size={15} /><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Сначала популярные</option><option>Сначала дешевле</option><option>Сначала дороже</option></select><ChevronDown size={14} /></div>
               </div>
-              <div className="category-row">{["Все", "Популярное", "Новинки", "Редкие"].map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}{item === "Все" && <span>06</span>}</button>)}<button className="filter-button" onClick={() => setSort(sort === "Сначала дешевле" ? "Сначала дороже" : "Сначала дешевле")}><ListFilter size={15} /> Фильтр</button></div>
+              <div className="category-row">{["Все", "Популярное", "Новинки", "Редкие"].map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}{item === "Все" && <span>{gifts.length.toString().padStart(2, "0")}</span>}</button>)}<button className="filter-button" onClick={() => setSort(sort === "Сначала дешевле" ? "Сначала дороже" : "Сначала дешевле")}><ListFilter size={15} /> Фильтр</button></div>
               <div className="gift-grid">
                 {filtered.map((gift) => <article className="gift-card" key={gift.id}>
                   <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><GiftThumbnail gift={gift} /><span className="visual-index">0{gift.id} / GIFT</span></div>
