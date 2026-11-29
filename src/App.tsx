@@ -164,12 +164,60 @@ const initialTrades: Trade[] = [
 ];
 
 
+const giftImageIdCache = new Map<string, Promise<string | null>>();
+
+function getGiftImageUrl(name: string): Promise<string | null> {
+  let cached = giftImageIdCache.get(name);
+  if (!cached) {
+    cached = fetch(`https://api.changes.tg/gift/${encodeURIComponent(name)}`)
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const payload = await response.json();
+        const id = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
+        return id === undefined || id === null ? null : `https://api.changes.tg/original/${encodeURIComponent(String(id))}.png`;
+      })
+      .catch(() => null);
+    giftImageIdCache.set(name, cached);
+  }
+  return cached;
+}
+
 function GiftThumbnail({ gift }: { gift: Gift }) {
-  // Catalog cards stay deliberately static and lightweight. The full Telegram
-  // Lottie animation is loaded only after opening a gift in the detail modal.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  // Static original artwork keeps the catalog smooth; Lottie is reserved for the detail view.
+  useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    if (!("IntersectionObserver" in window)) {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      rootMargin: "240px",
+      threshold: 0.01,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!inView) return () => { active = false; };
+    void getGiftImageUrl(gift.name).then((url) => {
+      if (active && url) setImageUrl(url);
+    });
+    return () => { active = false; };
+  }, [gift.name, inView]);
+
   return (
-    <div className="gift-thumbnail-art" aria-label={gift.name} title={gift.name}>
-      <span className="gift-thumbnail-placeholder">{gift.emoji}</span>
+    <div ref={rootRef} className="gift-thumbnail-art" aria-label={gift.name} title={gift.name}>
+      {imageUrl && !imageFailed
+        ? <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
+        : <span className="gift-thumbnail-placeholder">{gift.emoji}</span>}
     </div>
   );
 }
