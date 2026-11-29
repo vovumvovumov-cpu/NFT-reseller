@@ -245,3 +245,15 @@
 .app-shell.market-active .market-section {
   background: #fff !important;
 }
+
+
+/* Static Telegram NFT artwork in the shop cards */
+.shop-art .gift-thumbnail-image{
+  width:min(78%,190px);height:78%;object-fit:contain;
+  filter:drop-shadow(0 10px 12px #0005);
+}
+.shop-art .gift-thumbnail-placeholder{
+  width:82px;height:82px;border-radius:22px;
+  display:grid;place-items:center;background:#ffffff18;
+  color:#fff;font-size:30px;font-weight:800;
+}
