@@ -241,7 +241,7 @@ function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: bool
     return () => { active = false; };
   }, [gift.name, baseOnly]);
 
-  if (failed || !imageUrl) return <span className="gift-thumbnail-placeholder" aria-label={gift.name}>{failed ? gift.name.slice(0, 1) : "…"}</span>;
+  if (failed || !imageUrl) return <span className="gift-thumbnail-placeholder" aria-label={gift.name} title={gift.name}>{gift.emoji}</span>;
   return <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }
 
