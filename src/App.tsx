@@ -222,7 +222,7 @@ function VirtualizedGiftGrid<T extends { id: number }>({
     if (!node || !("ResizeObserver" in window)) return;
     const observer = new ResizeObserver(([entry]) => {
       const height = entry.contentRect.height;
-      if (height > 0) setRowHeight(height);
+      if (height > 0) {\n        const rowGap = rootRef.current ? Number.parseFloat(window.getComputedStyle(rootRef.current).rowGap) || 0 : 0;\n        setRowHeight(height + rowGap);\n      }
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -245,7 +245,7 @@ function VirtualizedGiftGrid<T extends { id: number }>({
         return (
           <div
             key={rowIndex}
-            ref={rowIndex === 0 ? firstRowRef : undefined}
+            ref={rowIndex === start ? firstRowRef : undefined}
             className="virtual-gift-row"
             style={{ position: "absolute", top: rowIndex * rowHeight, left: 0, right: 0, display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: "inherit" }}
           >
