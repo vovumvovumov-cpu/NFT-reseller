@@ -104,3 +104,41 @@
 }
 .gift-visual .visual-index { color: #64748b; }
 .gift-thumbnail-image { filter: drop-shadow(0 8px 10px #0f172a18); }
+
+
+/* Telegram gift purchase-screen inspired marketplace layout */
+.market-section .section-heading{align-items:center;margin-bottom:16px}
+.market-section .section-heading .section-kicker{display:none}
+.market-section .section-heading h2{font-size:27px;letter-spacing:-.6px}
+.market-section .section-heading p{display:none}
+.market-section .market-toolbar{margin-top:16px}
+.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.gift-card{border-radius:18px;position:relative;overflow:hidden;background:#fff}
+.gift-visual{height:clamp(145px,19vw,220px);background:#fff!important;position:relative}
+.gift-visual:after{content:"Маркет";position:absolute;top:10px;right:-29px;width:104px;text-align:center;padding:5px 0;background:#58c65b;color:white;font-size:10px;font-weight:800;transform:rotate(45deg);z-index:3;box-shadow:0 1px 3px #0001}
+.gift-visual .rarity-tag,.gift-visual .favorite,.gift-visual .visual-index{display:none}
+.gift-thumbnail-image{width:85%;height:85%;filter:none!important}
+.gift-thumbnail-placeholder{background:#f4f4f4;border-color:#eee;color:#999}
+.gift-info{padding:10px 10px 13px}
+.gift-title-row h3{font-size:12px}
+.gift-title-row>div>span,.gift-title-row .change{display:none}
+.gift-meta{border:0;margin:0;padding:4px 0 8px;justify-content:center}
+.gift-meta>div:first-child{background:#fff3cc;border:1px solid #f8e6ae;border-radius:22px;padding:8px 14px;text-align:center}
+.gift-meta>div:first-child small{display:none}
+.gift-meta>div:first-child b{color:#bd8a24;font-size:13px;margin:0}
+.gift-meta>div:first-child b small{display:none}
+.floor-price{display:none}
+.gift-card-footer{display:none}
+@media(max-width:800px){
+ .gift-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .gift-visual{height:clamp(112px,26vw,170px)}
+ .gift-info{padding:6px 6px 10px}
+ .gift-meta>div:first-child{padding:7px 8px}
+ .gift-meta>div:first-child b{font-size:11px}
+ .market-section .section-heading h2{font-size:23px}
+ .market-toolbar{gap:7px}
+}
+@media(max-width:480px){
+ .gift-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gift-visual{height:140px}
+}
