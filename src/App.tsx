@@ -182,6 +182,81 @@ function getGiftImageUrl(name: string): Promise<string | null> {
   return cached;
 }
 
+
+type VirtualGridProps<T> = {
+  items: T[];
+  className: string;
+  columns: number;
+  estimateRowHeight: number;
+  renderItem: (item: T) => React.ReactNode;
+};
+
+// Window-based row virtualization: only visible rows plus a small overscan are mounted.
+function VirtualizedGiftGrid<T extends { id: number }>({
+  items, className, columns, estimateRowHeight, renderItem,
+}: VirtualGridProps<T>) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const firstRowRef = useRef<HTMLDivElement>(null);
+  const [viewport, setViewport] = useState({ top: 0, height: 800, width: window.innerWidth });
+  const [rowHeight, setRowHeight] = useState(estimateRowHeight);
+  const rootTopRef = useRef(0);
+
+  useEffect(() => {
+    const update = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      rootTopRef.current = root.getBoundingClientRect().top + window.scrollY;
+      setViewport({ top: window.scrollY, height: window.innerHeight, width: window.innerWidth });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [items.length]);
+
+  useEffect(() => {
+    const node = firstRowRef.current;
+    if (!node || !("ResizeObserver" in window)) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const height = entry.contentRect.height;
+      if (height > 0) setRowHeight(height);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [items.length, columns]);
+
+  const totalRows = Math.ceil(items.length / columns);
+  const relativeTop = Math.max(0, viewport.top - rootTopRef.current);
+  const firstVisible = Math.floor(relativeTop / rowHeight);
+  const start = Math.max(0, firstVisible - 2);
+  const end = Math.min(totalRows, Math.ceil((relativeTop + viewport.height) / rowHeight) + 2);
+  const visibleRows = [];
+  for (let row = start; row < end; row += 1) {
+    visibleRows.push(items.slice(row * columns, (row + 1) * columns));
+  }
+
+  return (
+    <div ref={rootRef} className={className} style={{ display: "block", position: "relative", height: totalRows * rowHeight }}>
+      {visibleRows.map((rowItems, index) => {
+        const rowIndex = start + index;
+        return (
+          <div
+            key={rowIndex}
+            ref={rowIndex === 0 ? firstRowRef : undefined}
+            className="virtual-gift-row"
+            style={{ position: "absolute", top: rowIndex * rowHeight, left: 0, right: 0, display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: "inherit" }}
+          >
+            {rowItems.map((item) => <React.Fragment key={item.id}>{renderItem(item)}</React.Fragment>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 const GiftThumbnail = memo(function GiftThumbnail({ gift }: { gift: Gift }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
@@ -374,13 +449,18 @@ function App() {
                 <div className="sort-box"><ArrowDownUp size={15} /><select value={sort} onChange={(event) => setSort(event.target.value)}><option>Сначала популярные</option><option>Сначала дешевле</option><option>Сначала дороже</option></select><ChevronDown size={14} /></div>
               </div>
               <div className="category-row">{["Все", "Популярное", "Новинки", "Редкие"].map((item) => <button key={item} className={category === item ? "category active" : "category"} onClick={() => setCategory(item)}>{item}{item === "Все" && <span>{gifts.length.toString().padStart(2, "0")}</span>}</button>)}<button className="filter-button" onClick={() => setSort(sort === "Сначала дешевле" ? "Сначала дороже" : "Сначала дешевле")}><ListFilter size={15} /> Фильтр</button></div>
-              <div className="gift-grid">
-                {filtered.map((gift) => <article className="gift-card" key={gift.id}>
-                  <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><GiftThumbnail gift={gift} /><span className="visual-index">0{gift.id} / GIFT</span></div>
-                  <div className="gift-info"><div className="gift-title-row"><div><h3>{gift.name}</h3><span>{gift.collection}</span></div><span className={gift.change >= 0 ? "change positive" : "change negative"}>{gift.change >= 0 ? "+" : ""}{gift.change}%</span></div><div className="gift-meta"><div><small>ТЕКУЩАЯ ЦЕНА</small><b><span className="ton-symbol">◆</span> {money(gift.price)} <small>TON</small></b></div><div className="floor-price"><small>FLOOR</small><b>{money(gift.floor)} TON</b></div></div><div className="gift-card-footer"><span className="seller"><span className="seller-avatar">{gift.seller.slice(1, 2).toUpperCase()}</span>{gift.seller}</span><button className="buy-button" onClick={() => setSelected(gift)}>{gift.owned ? "Мой лот" : "Купить"} <ArrowRight size={14} /></button></div></div>
-                </article>)}
-                {filtered.length === 0 && <div className="empty-state">Ничего не найдено. Попробуй изменить запрос.</div>}
-              </div>
+              {filtered.length > 0 ? (
+                <VirtualizedGiftGrid
+                  className="gift-grid"
+                  items={filtered}
+                  columns={3}
+                  estimateRowHeight={250}
+                  renderItem={(gift) => <article className="gift-card" key={gift.id}>
+                    <div className={`gift-visual ${gift.tone}`}><div className="visual-noise" /><span className="rarity-tag">{gift.rarity}</span><button className={favorites.includes(gift.id) ? "favorite active" : "favorite"} aria-label="В избранное" onClick={() => toggleFavorite(gift.id)}><Heart size={16} fill={favorites.includes(gift.id) ? "currentColor" : "none"} /></button><GiftThumbnail gift={gift} /><span className="visual-index">0{gift.id} / GIFT</span></div>
+                    <div className="gift-info"><div className="gift-title-row"><div><h3>{gift.name}</h3><span>{gift.collection}</span></div><span className={gift.change >= 0 ? "change positive" : "change negative"}>{gift.change >= 0 ? "+" : ""}{gift.change}%</span></div><div className="gift-meta"><div><small>ТЕКУЩАЯ ЦЕНА</small><b><span className="ton-symbol">◆</span> {money(gift.price)} <small>TON</small></b></div><div className="floor-price"><small>FLOOR</small><b>{money(gift.floor)} TON</b></div></div><div className="gift-card-footer"><span className="seller"><span className="seller-avatar">{gift.seller.slice(1, 2).toUpperCase()}</span>{gift.seller}</span><button className="buy-button" onClick={() => setSelected(gift)}>{gift.owned ? "Мой лот" : "Купить"} <ArrowRight size={14} /></button></div></div>
+                  </article>}
+                />
+              ) : <div className="empty-state">Ничего не найдено. Попробуй изменить запрос.</div>}
             </section>
           </>}
 
@@ -388,16 +468,20 @@ function App() {
             <div className="section-kicker">BASE GIFTS</div>
             <h1 className="page-title">Магазин <span>подарков</span></h1>
             <p className="page-subtitle">Здесь только базовые подарки — без фона, модели и символа. Улучшения можно будет добавить отдельно.</p>
-            <div className="shop-grid">
-              {initialGifts.map((gift) => <article className="shop-card" key={gift.id}>
+            <VirtualizedGiftGrid
+              className="shop-grid"
+              items={initialGifts}
+              columns={window.innerWidth <= 800 ? 2 : 3}
+              estimateRowHeight={330}
+              renderItem={(gift) => <article className="shop-card" key={gift.id}>
                 <div className="shop-art"><GiftThumbnail gift={gift} /><small>БАЗОВЫЙ</small></div>
                 <div className="shop-card-info">
                   <div><h3>{gift.name}</h3><span>{gift.collection}</span></div>
                   <div className="shop-price">◆ {money(gift.price)} <small>TON</small></div>
                   <button className="buy-button" onClick={() => buyBaseGift(gift)}>Купить <ArrowRight size={14} /></button>
                 </div>
-              </article>)}
-            </div>
+              </article>}
+            />
           </section>}
 
           {tab === "history" && <section className="page-section"><div className="section-kicker">ACTIVITY</div><h1 className="page-title">История <span>трейдов</span></h1><p className="page-subtitle">Все твои покупки и продажи в одном месте.</p><div className="history-summary"><div><small>ВСЕГО СДЕЛОК</small><b>{trades.length}</b></div><div><small>ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div><small>ПРОДАЖИ</small><b>{trades.filter((trade) => trade.type === "Продажа").length}</b></div></div><div className="panel"><div className="panel-heading"><h2>Последние операции</h2><span className="panel-count">{trades.length} операций</span></div>{trades.map((trade) => <div className="trade-row" key={trade.id}><div className="trade-emoji">{trade.emoji}</div><div className="trade-name"><b>{trade.title}</b><span>{trade.date}</span></div><span className={trade.type === "Покупка" ? "trade-type buy" : "trade-type sell"}>{trade.type}</span><b className={trade.type === "Покупка" ? "trade-amount down" : "trade-amount up"}>{trade.type === "Покупка" ? "−" : "+"}{money(trade.price)} TON</b></div>)}</div></section>}
