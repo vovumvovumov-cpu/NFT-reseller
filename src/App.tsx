@@ -97,41 +97,27 @@ const money = (value: number) => value.toLocaleString("en-US", { maximumFraction
 const giftSlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 type GiftModel = { name?: string; crafted?: boolean; rarity?: number; rarityTier?: string; documentId?: string };
-const backdropChoices = [
-  { id: "mint", label: "Мята", color: "mint" },
-  { id: "violet", label: "Аметист", color: "violet" },
-  { id: "blue", label: "Лёд", color: "blue" },
-  { id: "amber", label: "Янтарь", color: "amber" },
-];
-const symbolChoices = ["✦", "❖", "✧", "✺"];
-
 function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<AnimationItem | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
-  const [models, setModels] = useState<GiftModel[]>([]);
-  const [modelIndex, setModelIndex] = useState(0);
-  const [backdrop, setBackdrop] = useState(gift.tone);
-  const [symbolIndex, setSymbolIndex] = useState(0);
+  const [baseModel, setBaseModel] = useState<GiftModel | null>(null);
 
   useEffect(() => {
     let active = true;
-    const slug = giftSlug(gift.name);
-    fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`)
+    setBaseModel(null);
+    fetch(`https://api.changes.tg/models/${encodeURIComponent(giftSlug(gift.name))}`)
       .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
       .then((payload) => {
         if (!active) return;
         const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-        const available = list.filter((item) => item?.name);
-        setModels(available);
-        const first = available.findIndex((item) => !item.crafted);
-        setModelIndex(first >= 0 ? first : 0);
+        // Show only the original, uncrafted NFT model. Never fall back to a crafted skin.
+        setBaseModel(list.find((item) => item?.name && item.crafted !== true) ?? null);
       })
-      .catch(() => { if (active) setModels([]); });
+      .catch(() => { if (active) setBaseModel(null); });
     return () => { active = false; };
   }, [gift.name]);
 
-  const selectedModel = models[modelIndex];
   useEffect(() => {
     let active = true;
     let currentAnimation: AnimationItem | null = null;
@@ -139,13 +125,13 @@ function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
     if (animationRef.current) { animationRef.current.destroy(); animationRef.current = null; }
     const renderGift = async () => {
       try {
-        if (!selectedModel?.name) throw new Error("No model listed");
+        if (!baseModel?.name) throw new Error("No unupgraded model available");
         const slug = giftSlug(gift.name);
-        const route = selectedModel.documentId
-          ? `https://api.changes.tg/document/${encodeURIComponent(selectedModel.documentId)}.json`
-          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(selectedModel.name)}.json`;
+        const route = baseModel.documentId
+          ? `https://api.changes.tg/document/${encodeURIComponent(baseModel.documentId)}.json`
+          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(baseModel.name)}.json`;
         const response = await fetch(route);
-        if (!response.ok) throw new Error("Animation unavailable");
+        if (!response.ok) throw new Error("Base artwork unavailable");
         const animationData = await response.json();
         if (!active || !containerRef.current) return;
         currentAnimation = lottie.loadAnimation({
@@ -159,33 +145,15 @@ function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
     };
     void renderGift();
     return () => { active = false; currentAnimation?.destroy(); };
-  }, [gift.name, selectedModel?.name, selectedModel?.documentId]);
+  }, [gift.name, baseModel?.name, baseModel?.documentId]);
 
   return (
-    <div className={large ? "gift-art-editor" : "gift-art-editor"}>
-      <div className={`gift-art-wrap ${large ? "gift-art-large" : ""} gift-backdrop-${backdrop}`}>
-        <span className="gift-art-symbol" aria-hidden="true">{symbolChoices[symbolIndex]}</span>
-        <div ref={containerRef} className={`gift-lottie ${status === "ready" ? "is-ready" : ""}`} aria-label={`${gift.name} animated Telegram collectible model`} />
+    <div className="gift-art-editor">
+      <div className={`gift-art-wrap ${large ? "gift-art-large" : ""}`}>
+        <div ref={containerRef} className={`gift-lottie ${status === "ready" ? "is-ready" : ""}`} aria-label={`${gift.name} original unupgraded Telegram gift`} />
         {status !== "ready" && <span className="gift-emoji">{gift.emoji}</span>}
         {status === "loading" && <span className="gift-art-loading" aria-hidden="true" />}
       </div>
-      {large && <div className="gift-variant-controls">
-        <label>МОДЕЛЬ
-          <select value={String(modelIndex)} onChange={(event) => setModelIndex(Number(event.target.value))} disabled={!models.length}>
-            {models.length ? models.map((model, index) => <option key={model.documentId || model.name || index} value={index}>{model.name}{model.crafted ? " · crafted" : ""}</option>) : <option value="0">Стандартная модель</option>}
-          </select>
-        </label>
-        <label>ФОН
-          <select value={backdrop} onChange={(event) => setBackdrop(event.target.value)}>
-            {backdropChoices.map((choice) => <option key={choice.id} value={choice.color}>{choice.label}</option>)}
-          </select>
-        </label>
-        <label>СИМВОЛ
-          <select value={String(symbolIndex)} onChange={(event) => setSymbolIndex(Number(event.target.value))}>
-            {symbolChoices.map((symbol, index) => <option key={symbol} value={index}>{symbol}</option>)}
-          </select>
-        </label>
-      </div>}
     </div>
   );
 }
