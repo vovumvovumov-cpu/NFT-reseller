@@ -298,27 +298,15 @@ function App() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <a className="brand" href="#" onClick={(event) => { event.preventDefault(); setTab("market"); }}>
-          <span className="brand-mark"><Gem size={22} /></span>
-          <span>NFT<span className="brand-light">RESLLR</span><small>GIFT TRADING TERMINAL</small></span>
-        </a>
-
-        <nav className="side-nav">
-          {nav.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`nav-link ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
-              <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{id === "history" && <i className="nav-dot" />}
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-user"><div className="avatar">V</div><div><b>vovum</b><span>Pro reseller</span></div><button aria-label="Открыть профиль" onClick={() => setTab("profile")}><ChevronDown size={16} /></button></div>
-        </div>
-      </aside>
-
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumbs"><b>{nav.find((item) => item.id === tab)?.label}</b></div>
+          <nav className="top-nav" aria-label="Основная навигация">
+            {nav.map(({ id, label, icon: Icon }) => (
+              <button key={id} className={`top-nav-link ${tab === id ? "active" : ""}`} onClick={() => setTab(id)}>
+                <Icon size={18} strokeWidth={1.9} /><span>{id === "market" ? "Маркет" : label}</span>
+              </button>
+            ))}
+          </nav>
           <div className="top-actions">
             <button className="balance-pill" onClick={() => setTab("profile")}><span className="ton-symbol">◆</span><span><small>БАЛАНС</small><b>{money(balance)} TON</b></span></button>
           </div>
@@ -375,8 +363,6 @@ function App() {
           {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div></section>}
         </div>
         </main>
-
-      <nav className="mobile-nav">{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "active" : ""} onClick={() => setTab(id)}><Icon size={19} /><span>{label}</span></button>)}</nav>
 
       {selected && <div className="modal-backdrop" onClick={() => setSelected(null)}><div className="modal" onClick={(event) => event.stopPropagation()}><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className={`modal-art ${selected.tone}`}><GiftArtwork gift={selected} large /></div><div className="modal-kicker">TELEGRAM GIFT · {selected.rarity.toUpperCase()}</div><h2>{selected.name}</h2><p>Коллекционный подарок от сообщества Telegram.</p><div className="modal-price"><span>Цена лота</span><b>◆ {money(selected.price)} TON</b></div><div className="modal-price muted"><span>Цена пола</span><b>{money(selected.floor)} TON</b></div><button className="primary-button modal-buy" onClick={() => selected.owned ? (setSelected(null), setShowSell(true)) : buyGift(selected)}>{selected.owned ? "Продать подарок" : "Подтвердить покупку"} <ArrowRight size={16} /></button><div className="modal-note"><ShieldCheck size={14} /> Безопасная демо-сделка · реальные TON не списываются</div></div></div>}
 
