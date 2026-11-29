@@ -165,3 +165,8 @@
 
 /* Hide gift names on marketplace cards */
 .market-section .gift-title-row h3{display:none!important}
+
+/* Give marketplace NFT artwork more room while keeping three columns */
+.market-section .gift-visual{height:clamp(112px,19vw,176px)!important}
+@media(max-width:800px){.market-section .gift-visual{height:clamp(104px,25vw,148px)!important}}
+@media(max-width:480px){.market-section .gift-visual{height:clamp(100px,29vw,132px)!important}}
