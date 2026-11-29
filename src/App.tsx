@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import lottie, { type AnimationItem } from "lottie-web";
 import {
   ArrowDownUp, ArrowRight, Check, ChevronDown, Heart,
@@ -182,7 +182,7 @@ function getGiftImageUrl(name: string): Promise<string | null> {
   return cached;
 }
 
-function GiftThumbnail({ gift }: { gift: Gift }) {
+const GiftThumbnail = memo(function GiftThumbnail({ gift }: { gift: Gift }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -219,8 +219,7 @@ function GiftThumbnail({ gift }: { gift: Gift }) {
         ? <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
         : <span className="gift-thumbnail-placeholder">{gift.emoji}</span>}
     </div>
-  );
-}
+  );});
 
 function App() {
   const [tab, setTab] = useState("market");
