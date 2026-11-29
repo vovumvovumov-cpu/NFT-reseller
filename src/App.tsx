@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import lottie, { type AnimationItem } from "lottie-web";
 import {
   ArrowDownUp, ArrowRight, Check, ChevronDown, Heart,
-  Compass, Gem, LayoutGrid, ListFilter, Search, Settings2, ShieldCheck,
+  Compass, Gem, ListFilter, Search, Settings2, ShieldCheck,
   Sparkles, UserRound, X
 } from "lucide-react";
 
@@ -321,13 +321,13 @@ function App() {
     setBalance((value) => Number((value - gift.price).toFixed(2)));
     setGifts((items) => [...items, ownedGift]);
     setTrades((items) => [{ id: Date.now(), title: gift.name, emoji: gift.emoji, type: "Покупка", price: gift.price, date: "Только что" }, ...items]);
-    notify(gift.name + " добавлен в инвентарь без улучшений");
+    notify(gift.name + " добавлен в твой профиль без улучшений");
   };
 
   const nav = [
     { id: "market", label: "Маркетплейс", icon: Compass },
     { id: "shop", label: "Магазин", icon: Gem },
-    { id: "inventory", label: "Инвентарь", icon: LayoutGrid },
+    { id: "history", label: "История", icon: ArrowDownUp },
     { id: "profile", label: "Профиль", icon: UserRound },
   ];
 
@@ -382,20 +382,11 @@ function App() {
             </div>
           </section>}
 
-          {tab === "inventory" && <section className="page-section">
-            <div className="section-kicker">YOUR COLLECTION</div>
-            <h1 className="page-title">Мой <span>инвентарь</span></h1>
-            <p className="page-subtitle">Все подарки, которые ты приобрёл в магазине или на маркетплейсе.</p>
-            <div className="panel inventory-panel"><div className="panel-heading"><h2>Мои подарки</h2><span className="panel-count">{gifts.filter((gift) => gift.owned).length} предмета</span></div>
-              {gifts.filter((gift) => gift.owned).length === 0 ? <div className="inventory-empty"><div>🎁</div><b>Пока здесь пусто</b><span>Покупай подарки в магазине или на маркетплейсе — они появятся здесь.</span><button className="primary-button" onClick={() => setTab("shop")}>Открыть магазин <ArrowRight size={15} /></button></div> : gifts.filter((gift) => gift.owned).map((gift) => <div className="trade-row" key={gift.id}><div className="trade-emoji">{gift.emoji}</div><div className="trade-name"><b>{gift.name}</b><span>{gift.rarity} · {gift.seller === "@you" ? "Базовый подарок" : "Коллекционный"}</span></div><b className="trade-amount up">{money(gift.price)} TON</b><button className="outline-button small" onClick={() => { setSelected(gift); setShowSell(true); }}>Продать</button></div>)}
-            </div>
-          </section>}
-
           {tab === "history" && <section className="page-section"><div className="section-kicker">ACTIVITY</div><h1 className="page-title">История <span>трейдов</span></h1><p className="page-subtitle">Все твои покупки и продажи в одном месте.</p><div className="history-summary"><div><small>ВСЕГО СДЕЛОК</small><b>{trades.length}</b></div><div><small>ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div><small>ПРОДАЖИ</small><b>{trades.filter((trade) => trade.type === "Продажа").length}</b></div></div><div className="panel"><div className="panel-heading"><h2>Последние операции</h2><span className="panel-count">{trades.length} операций</span></div>{trades.map((trade) => <div className="trade-row" key={trade.id}><div className="trade-emoji">{trade.emoji}</div><div className="trade-name"><b>{trade.title}</b><span>{trade.date}</span></div><span className={trade.type === "Покупка" ? "trade-type buy" : "trade-type sell"}>{trade.type}</span><b className={trade.type === "Покупка" ? "trade-amount down" : "trade-amount up"}>{trade.type === "Покупка" ? "−" : "+"}{money(trade.price)} TON</b></div>)}</div></section>}
 
           {tab === "settings" && <section className="page-section"><div className="section-kicker">PREFERENCES</div><h1 className="page-title">Твои <span>настройки</span></h1><p className="page-subtitle">Настрой платформу под свой стиль торговли.</p><div className="panel settings-panel"><div className="panel-heading"><h2>Интерфейс</h2><span className="settings-symbol"><Settings2 size={17} /></span></div><div className="setting-row"><div><b>Компактный режим</b><span>Больше лотов на одном экране</span></div><button className={compact ? "toggle on" : "toggle"} onClick={() => setCompact(!compact)}><i /></button></div><div className="setting-row"><div><b>Push-уведомления</b><span>Новости рынка и изменения цен</span></div><button className={notifications ? "toggle on" : "toggle"} onClick={() => setNotifications(!notifications)}><i /></button></div><div className="setting-row"><div><b>Валюта отображения</b><span>Основная валюта баланса и лотов</span></div><span className="setting-value">TON <ChevronDown size={14} /></span></div></div><div className="panel security-panel"><div className="security-icon"><ShieldCheck size={21} /></div><div><b>Твои активы под контролем</b><span>Это демонстрационный режим. Реальные кошельки пока не подключены.</span></div></div></section>}
 
-          {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div></section>}
+          {tab === "profile" && <section className="page-section"><div className="section-kicker">YOUR ACCOUNT</div><h1 className="page-title">Мой <span>профиль</span></h1><p className="page-subtitle">Твой личный торговый кабинет.</p><div className="profile-card"><div className="profile-avatar">V</div><div className="profile-details"><h2>vovum</h2><span>@vovumvovumov · На платформе с 2026</span><div className="pro-label"><Sparkles size={12} /> PRO RESELLER</div></div><button className="outline-button" onClick={() => notify("Редактирование профиля скоро появится")}>Изменить профиль</button></div><div className="profile-stats"><div className="profile-stat"><small>БАЛАНС</small><b>{money(balance)} <i>TON</i></b></div><div className="profile-stat"><small>МОИ ПОКУПКИ</small><b>{trades.filter((trade) => trade.type === "Покупка").length}</b></div><div className="profile-stat"><small>ИЗБРАННОЕ</small><b>{favorites.length}</b></div></div><div className="profile-collection"><div className="panel-heading"><h2>Мои подарки</h2><span className="panel-count">{gifts.filter((gift) => gift.owned).length} подарков</span></div>{gifts.filter((gift) => gift.owned).length === 0 ? <div className="inventory-empty"><div>🎁</div><b>Пока здесь пусто</b><span>Купленные подарки будут появляться здесь, как в Telegram.</span><button className="primary-button" onClick={() => setTab("shop")}>Открыть магазин <ArrowRight size={15} /></button></div> : <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "12px" }}>{gifts.filter((gift) => gift.owned).map((gift) => <button key={gift.id} onClick={() => setSelected(gift)} style={{ minWidth: 0, padding: "8px", border: "1px solid #e8eaf0", borderRadius: "14px", background: "#fff", color: "inherit", textAlign: "left", cursor: "pointer" }}><div className={`gift-visual ${gift.tone}`} style={{ aspectRatio: "1 / 1", borderRadius: "10px", overflow: "hidden", position: "relative" }}><GiftThumbnail gift={gift} /></div><b style={{ display: "block", marginTop: "8px", fontSize: "12px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{gift.name}</b><span style={{ display: "block", marginTop: "3px", fontSize: "11px", opacity: .65 }}>{money(gift.price)} TON</span></button>)}</div>}</div></section>}
         </div>
         </main>
 
