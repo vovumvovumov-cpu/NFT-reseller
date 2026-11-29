@@ -162,3 +162,6 @@
 .market-section .gift-title-row h3{font-size:11px!important}
 @media(max-width:800px){.market-section .gift-visual{height:clamp(78px,20vw,120px)!important}}
 @media(max-width:480px){.market-section .gift-visual{height:clamp(76px,22vw,105px)!important}.market-section .gift-info{padding:5px 5px 7px!important}.market-section .gift-meta>div:first-child{padding:4px 6px!important}}
+
+/* Hide gift names on marketplace cards */
+.market-section .gift-title-row h3{display:none!important}
