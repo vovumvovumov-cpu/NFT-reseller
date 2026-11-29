@@ -164,7 +164,7 @@ const initialTrades: Trade[] = [
 ];
 
 
-function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: boolean }) {
+function GiftThumbnail({ gift }: { gift: Gift }) {
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [imageIndex, setImageIndex] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -200,7 +200,7 @@ function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: bool
             if (!response.ok) continue;
             const payload = await response.json();
             const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-            const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
+            const model = list.find((item) => item?.name && item.crafted !== true);
             if (!model) continue;
             if (model.documentId) {
               const id = encodeURIComponent(model.documentId);
@@ -409,7 +409,7 @@ function App() {
             <p className="page-subtitle">Здесь только базовые подарки — без фона, модели и символа. Улучшения можно будет добавить отдельно.</p>
             <div className="shop-grid">
               {initialGifts.map((gift) => <article className="shop-card" key={gift.id}>
-                <div className="shop-art"><GiftThumbnail gift={gift} baseOnly /><small>БАЗОВЫЙ</small></div>
+                <div className="shop-art"><GiftThumbnail gift={gift} /><small>БАЗОВЫЙ</small></div>
                 <div className="shop-card-info">
                   <div><h3>{gift.name}</h3><span>{gift.collection}</span></div>
                   <div className="shop-price">◆ {money(gift.price)} <small>TON</small></div>
