@@ -165,79 +165,84 @@ const initialTrades: Trade[] = [
 
 
 function GiftThumbnail({ gift }: { gift: Gift }) {
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [imageIndex, setImageIndex] = useState(0);
-  const [failed, setFailed] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<AnimationItem | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const [fallbackUrl, setFallbackUrl] = useState("");
+  const [fallbackFailed, setFallbackFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setImageUrls([]);
-    setImageIndex(0);
-    setFailed(false);
+    let currentAnimation: AnimationItem | null = null;
+    setStatus("loading");
+    setFallbackUrl("");
+    setFallbackFailed(false);
+    if (animationRef.current) {
+      animationRef.current.destroy();
+      animationRef.current = null;
+    }
 
-    const loadImage = async () => {
-      const slugs = [...new Set([gift.name, giftSlug(gift.name)])];
-      const urls: string[] = [];
-      for (const name of slugs) {
+    const loadArtwork = async () => {
+      const slug = giftSlug(gift.name);
+      try {
+        const modelsResponse = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
+        if (!modelsResponse.ok) throw new Error("Models unavailable");
+        const payload = await modelsResponse.json();
+        const models: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const baseModel = models.find((item) => item?.name && item.crafted !== true);
+        if (!baseModel?.name) throw new Error("No original model");
+
+        const route = baseModel.documentId
+          ? `https://api.changes.tg/document/${encodeURIComponent(baseModel.documentId)}.json`
+          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(baseModel.name)}.json`;
+        const animationResponse = await fetch(route);
+        if (!animationResponse.ok) throw new Error("Animation unavailable");
+        const animationData = await animationResponse.json();
+        if (!active || !containerRef.current) return;
+
+        currentAnimation = lottie.loadAnimation({
+          container: containerRef.current,
+          renderer: "svg",
+          loop: true,
+          autoplay: true,
+          animationData,
+          rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
+        });
+        animationRef.current = currentAnimation;
+        currentAnimation.addEventListener("DOMLoaded", () => { if (active) setStatus("ready"); });
+        currentAnimation.addEventListener("data_failed", () => { if (active) setStatus("fallback"); });
+      } catch {
+        if (!active) return;
+        setStatus("fallback");
+        // Keep the fallback to the original, unupgraded gift artwork only.
         try {
-          const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(name)}`);
-          if (!response.ok) continue;
-          const payload = await response.json();
-          const giftId = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
-          if (giftId !== undefined && giftId !== null && giftId !== "") {
-            const id = encodeURIComponent(String(giftId));
-            urls.push(`https://api.changes.tg/original/${id}.png`, `https://api.changes.tg/original/${id}.svg`);
-            break;
+          const giftResponse = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(gift.name)}`);
+          if (!giftResponse.ok) return;
+          const giftPayload = await giftResponse.json();
+          const giftId = giftPayload?.giftId ?? giftPayload?.id ?? giftPayload?.gift?.giftId ?? giftPayload?.gift?.id;
+          if (giftId !== undefined && giftId !== null && active) {
+            setFallbackUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
           }
-        } catch { /* Try the next canonical gift name. */ }
-      }
-
-      // If the original artwork lookup is unavailable, use the first official model.
-      if (!urls.length) {
-        for (const name of slugs) {
-          try {
-            const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(name)}`);
-            if (!response.ok) continue;
-            const payload = await response.json();
-            const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-            const model = list.find((item) => item?.name && item.crafted !== true);
-            if (!model) continue;
-            if (model.documentId) {
-              const id = encodeURIComponent(model.documentId);
-              urls.push(`https://api.changes.tg/document/${id}.png`, `https://api.changes.tg/document/${id}.svg`);
-            } else {
-              const slug = giftSlug(name);
-              urls.push(
-                `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name!)}.png`,
-                `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name!)}.svg`,
-              );
-            }
-            break;
-          } catch { /* Try the next canonical gift name. */ }
-        }
-      }
-      if (active) {
-        setImageUrls(urls);
-        if (!urls.length) setFailed(true);
+        } catch { /* Emoji remains as the final fallback. */ }
       }
     };
 
-    void loadImage();
-    return () => { active = false; };
+    void loadArtwork();
+    return () => {
+      active = false;
+      currentAnimation?.destroy();
+      if (animationRef.current === currentAnimation) animationRef.current = null;
+    };
   }, [gift.name]);
 
-  if (failed || !imageUrls.length) return <span className="gift-thumbnail-placeholder" aria-label={gift.name} title={gift.name}>{gift.emoji}</span>;
-  return <img
-    className="gift-thumbnail-image"
-    src={imageUrls[imageIndex]}
-    alt={gift.name}
-    loading="lazy"
-    decoding="async"
-    onError={() => {
-      if (imageIndex + 1 < imageUrls.length) setImageIndex((index) => index + 1);
-      else setFailed(true);
-    }}
-  />;
+  return (
+    <div className="gift-thumbnail-art" aria-label={gift.name} title={gift.name}>
+      <div ref={containerRef} className={`gift-thumbnail-lottie ${status === "ready" ? "is-ready" : ""}`} />
+      {status !== "ready" && (fallbackUrl && !fallbackFailed
+        ? <img className="gift-thumbnail-image" src={fallbackUrl} alt={gift.name} loading="lazy" onError={() => setFallbackFailed(true)} />
+        : <span className="gift-thumbnail-placeholder">{gift.emoji}</span>)}
+    </div>
+  );
 }
 
 function App() {
