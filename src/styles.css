@@ -266,3 +266,20 @@
   display:grid;place-items:center;background:#ffffff18;
   color:#fff;font-size:30px;font-weight:800;
 }
+
+
+/* Keep long gift lists responsive while scrolling: off-screen cards skip layout/paint. */
+.gift-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 310px;
+}
+.shop-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 330px;
+}
+.gift-thumbnail-art {
+  contain: layout paint;
+}
+.gift-thumbnail-image {
+  backface-visibility: hidden;
+}
