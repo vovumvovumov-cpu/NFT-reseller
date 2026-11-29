@@ -349,7 +349,7 @@ function App() {
             <p className="page-subtitle">Здесь только базовые подарки — без фона, модели и символа. Улучшения можно будет добавить отдельно.</p>
             <div className="shop-grid">
               {initialGifts.map((gift) => <article className="shop-card" key={gift.id}>
-                <div className="shop-art"><span>{gift.emoji}</span><small>БАЗОВЫЙ</small></div>
+                <div className="shop-art"><GiftThumbnail gift={gift} /><small>БАЗОВЫЙ</small></div>
                 <div className="shop-card-info">
                   <div><h3>{gift.name}</h3><span>{gift.collection}</span></div>
                   <div className="shop-price">◆ {money(gift.price)} <small>TON</small></div>
