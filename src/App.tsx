@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import lottie, { type AnimationItem } from "lottie-web";
 import {
   ArrowDownUp, ArrowRight, Check, ChevronDown, Heart,
@@ -188,7 +188,7 @@ type VirtualGridProps<T> = {
   className: string;
   columns: number;
   estimateRowHeight: number;
-  renderItem: (item: T) => React.ReactNode;
+  renderItem: (item: T) => ReactNode;
 };
 
 // Window-based row virtualization: only visible rows plus a small overscan are mounted.
@@ -252,7 +252,7 @@ function VirtualizedGiftGrid<T extends { id: number }>({
             className="virtual-gift-row"
             style={{ position: "absolute", top: rowIndex * rowHeight, left: 0, right: 0, display: "grid", gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: "inherit" }}
           >
-            {rowItems.map((item) => <React.Fragment key={item.id}>{renderItem(item)}</React.Fragment>)}
+            {rowItems.map((item) => <Fragment key={item.id}>{renderItem(item)}</Fragment>)}
           </div>
         );
       })}
