@@ -197,52 +197,79 @@ const initialTrades: Trade[] = [
 
 
 function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: boolean }) {
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imageIndex, setImageIndex] = useState(0);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    const slug = giftSlug(gift.name);
-    setImageUrl("");
+    setImageUrls([]);
+    setImageIndex(0);
     setFailed(false);
 
     const loadImage = async () => {
-      try {
-        if (baseOnly) {
-          // /models contains upgrades as well as crafted models. The shop
-          // instead resolves the gift ID and requests its original artwork.
-          const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`);
-          if (!response.ok) throw new Error("Gift info unavailable");
+      const slugs = [...new Set([gift.name, giftSlug(gift.name)])];
+      const urls: string[] = [];
+      for (const name of slugs) {
+        try {
+          const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(name)}`);
+          if (!response.ok) continue;
           const payload = await response.json();
           const giftId = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
-          if (giftId === undefined || giftId === null || giftId === "") {
-            throw new Error("Original gift ID unavailable");
+          if (giftId !== undefined && giftId !== null && giftId !== "") {
+            const id = encodeURIComponent(String(giftId));
+            urls.push(`https://api.changes.tg/original/${id}.png`, `https://api.changes.tg/original/${id}.svg`);
+            break;
           }
-          if (active) setImageUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
-          return;
-        }
+        } catch { /* Try the next canonical gift name. */ }
+      }
 
-        const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
-        if (!response.ok) throw new Error("Models unavailable");
-        const payload = await response.json();
-        const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-        const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
-        if (!model?.name) throw new Error("No model");
-        const url = model.documentId
-          ? `https://api.changes.tg/document/${encodeURIComponent(model.documentId)}.png`
-          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png`;
-        if (active) setImageUrl(url);
-      } catch {
-        if (active) setFailed(true);
+      // If the original artwork lookup is unavailable, use the first official model.
+      if (!urls.length) {
+        for (const name of slugs) {
+          try {
+            const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(name)}`);
+            if (!response.ok) continue;
+            const payload = await response.json();
+            const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+            const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
+            if (!model) continue;
+            if (model.documentId) {
+              const id = encodeURIComponent(model.documentId);
+              urls.push(`https://api.changes.tg/document/${id}.png`, `https://api.changes.tg/document/${id}.svg`);
+            } else {
+              const slug = giftSlug(name);
+              urls.push(
+                `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name!)}.png`,
+                `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name!)}.svg`,
+              );
+            }
+            break;
+          } catch { /* Try the next canonical gift name. */ }
+        }
+      }
+      if (active) {
+        setImageUrls(urls);
+        if (!urls.length) setFailed(true);
       }
     };
 
     void loadImage();
     return () => { active = false; };
-  }, [gift.name, baseOnly]);
+  }, [gift.name]);
 
-  if (failed || !imageUrl) return <span className="gift-thumbnail-placeholder" aria-label={gift.name} title={gift.name}>{gift.emoji}</span>;
-  return <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+  if (failed || !imageUrls.length) return <span className="gift-thumbnail-placeholder" aria-label={gift.name} title={gift.name}>{gift.emoji}</span>;
+  return <img
+    className="gift-thumbnail-image"
+    src={imageUrls[imageIndex]}
+    alt={gift.name}
+    loading="lazy"
+    decoding="async"
+    onError={() => {
+      if (imageIndex + 1 < imageUrls.length) setImageIndex((index) => index + 1);
+      else setFailed(true);
+    }}
+  />;
 }
 
 function App() {
