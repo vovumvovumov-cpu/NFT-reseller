@@ -146,3 +146,10 @@
 /* Marketplace: three gift cards per row on all viewport widths */
 .gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 @media(max-width:480px){.gift-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}.gift-visual{height:clamp(95px,29vw,140px)}.gift-info{padding:5px 5px 8px}.gift-meta>div:first-child{padding:6px 5px}.gift-meta>div:first-child b{font-size:10px}}
+
+/* Make marketplace price pills clearly display TON, not a Stars-like yellow badge */
+.market-section .gift-meta>div:first-child{background:#e8f7e5!important;border:1px solid #c9e8c2!important;color:#276b37!important;border-radius:22px;padding:7px 10px!important}
+.market-section .gift-meta>div:first-child b{color:#276b37!important;font-size:12px!important}
+.market-section .gift-meta>div:first-child b small{display:inline!important;color:#276b37!important;font-size:10px!important;margin-left:3px!important}
+.market-section .gift-meta>div:first-child b .ton-symbol{color:#276b37!important}
+@media(max-width:480px){.market-section .gift-meta>div:first-child b{font-size:10px!important}.market-section .gift-meta>div:first-child b small{font-size:9px!important}}
