@@ -87,7 +87,7 @@ function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
       })
       .catch(() => { if (active) setModels([]); });
     return () => { active = false; };
-  }, [gift.name]);
+  }, [gift.name, baseOnly]);
 
   const selectedModel = models[modelIndex];
   useEffect(() => {
@@ -154,7 +154,7 @@ const initialTrades: Trade[] = [
 ];
 
 
-function GiftThumbnail({ gift }: { gift: Gift }) {
+function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: boolean }) {
   const [imageUrl, setImageUrl] = useState("");
   const [failed, setFailed] = useState(false);
 
@@ -165,7 +165,7 @@ function GiftThumbnail({ gift }: { gift: Gift }) {
       .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
       .then((payload) => {
         const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-        const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
+        const model = baseOnly ? list.find((item) => item?.name && !item.crafted) : (list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name));
         if (!model?.name) throw new Error("No model");
         const url = model.documentId
           ? `https://api.changes.tg/document/${encodeURIComponent(model.documentId)}.png`
@@ -349,7 +349,7 @@ function App() {
             <p className="page-subtitle">Здесь только базовые подарки — без фона, модели и символа. Улучшения можно будет добавить отдельно.</p>
             <div className="shop-grid">
               {initialGifts.map((gift) => <article className="shop-card" key={gift.id}>
-                <div className="shop-art"><GiftThumbnail gift={gift} /><small>БАЗОВЫЙ</small></div>
+                <div className="shop-art"><GiftThumbnail gift={gift} baseOnly /><small>БАЗОВЫЙ</small></div>
                 <div className="shop-card-info">
                   <div><h3>{gift.name}</h3><span>{gift.collection}</span></div>
                   <div className="shop-price">◆ {money(gift.price)} <small>TON</small></div>
