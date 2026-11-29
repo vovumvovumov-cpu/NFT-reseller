@@ -231,3 +231,17 @@
  .content-wrap{padding-left:8px;padding-right:8px}
  .market-section{padding:12px 8px}
 }
+
+
+/* Remove dark page gutters around the marketplace: the entire market view is white */
+.app-shell.market-active,
+.app-shell.market-active .main-area,
+.app-shell.market-active .content-wrap {
+  background: #fff !important;
+}
+.app-shell.market-active .content-wrap {
+  padding-top: 16px;
+}
+.app-shell.market-active .market-section {
+  background: #fff !important;
+}
