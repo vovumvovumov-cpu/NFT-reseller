@@ -161,18 +161,27 @@ function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: bool
   useEffect(() => {
     let active = true;
     const slug = giftSlug(gift.name);
-    fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`)
-      .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
-      .then((payload) => {
-        const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
-        const model = baseOnly ? list.find((item) => item?.name && !item.crafted) : (list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name));
-        if (!model?.name) throw new Error("No model");
-        const url = model.documentId
-          ? `https://api.changes.tg/document/${encodeURIComponent(model.documentId)}.png`
-          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png`;
-        if (active) setImageUrl(url);
-      })
-      .catch(() => { if (active) setFailed(true); });
+    setImageUrl("");
+    setFailed(false);
+
+    // The shop must show the gift's original Telegram artwork, not a model
+    // selected from /models (which contains upgraded models too).
+    const loadOriginal = async () => {
+      try {
+        const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`);
+        if (!response.ok) throw new Error("Gift info unavailable");
+        const payload = await response.json();
+        const giftId = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
+        if (giftId === undefined || giftId === null || giftId === "") {
+          throw new Error("Original gift ID unavailable");
+        }
+        if (active) setImageUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
+      } catch {
+        if (active) setFailed(true);
+      }
+    };
+
+    void loadOriginal();
     return () => { active = false; };
   }, [gift.name, baseOnly]);
 
