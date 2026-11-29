@@ -164,42 +164,73 @@ const initialTrades: Trade[] = [
 ];
 
 
+const giftAnimationCache = new Map<string, Promise<Record<string, unknown>>>();
+const giftModelCache = new Map<string, Promise<GiftModel[]>>();
+
+function getGiftModels(slug: string): Promise<GiftModel[]> {
+  let cached = giftModelCache.get(slug);
+  if (!cached) {
+    cached = fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`)
+      .then((response) => { if (!response.ok) throw new Error("Models unavailable"); return response.json(); })
+      .then((payload) => Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : []);
+    giftModelCache.set(slug, cached);
+  }
+  return cached;
+}
+
+function getGiftAnimation(url: string): Promise<Record<string, unknown>> {
+  let cached = giftAnimationCache.get(url);
+  if (!cached) {
+    cached = fetch(url)
+      .then((response) => { if (!response.ok) throw new Error("Animation unavailable"); return response.json(); })
+      .catch((error) => { giftAnimationCache.delete(url); throw error; });
+    giftAnimationCache.set(url, cached);
+  }
+  return cached;
+}
+
 function GiftThumbnail({ gift }: { gift: Gift }) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<AnimationItem | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const [inView, setInView] = useState(false);
+  const [status, setStatus] = useState<"loading" | "ready" | "fallback">("fallback");
   const [fallbackUrl, setFallbackUrl] = useState("");
   const [fallbackFailed, setFallbackFailed] = useState(false);
 
+  // Only create expensive Lottie SVGs near the viewport. This mirrors Telegram's
+  // viewport-based animation behavior and prevents dozens of animations running at once.
   useEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    if (!("IntersectionObserver" in window)) {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), {
+      rootMargin: "160px",
+      threshold: 0.01,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!inView || !containerRef.current) return;
     let active = true;
     let currentAnimation: AnimationItem | null = null;
     setStatus("loading");
-    setFallbackUrl("");
-    setFallbackFailed(false);
-    if (animationRef.current) {
-      animationRef.current.destroy();
-      animationRef.current = null;
-    }
 
     const loadArtwork = async () => {
       const slug = giftSlug(gift.name);
       try {
-        const modelsResponse = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
-        if (!modelsResponse.ok) throw new Error("Models unavailable");
-        const payload = await modelsResponse.json();
-        const models: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const models = await getGiftModels(slug);
         const baseModel = models.find((item) => item?.name && item.crafted !== true);
         if (!baseModel?.name) throw new Error("No original model");
-
         const route = baseModel.documentId
           ? `https://api.changes.tg/document/${encodeURIComponent(baseModel.documentId)}.json`
           : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(baseModel.name)}.json`;
-        const animationResponse = await fetch(route);
-        if (!animationResponse.ok) throw new Error("Animation unavailable");
-        const animationData = await animationResponse.json();
+        const animationData = await getGiftAnimation(route);
         if (!active || !containerRef.current) return;
-
         currentAnimation = lottie.loadAnimation({
           container: containerRef.current,
           renderer: "svg",
@@ -208,36 +239,34 @@ function GiftThumbnail({ gift }: { gift: Gift }) {
           animationData,
           rendererSettings: { preserveAspectRatio: "xMidYMid meet", progressiveLoad: true },
         });
-        animationRef.current = currentAnimation;
         currentAnimation.addEventListener("DOMLoaded", () => { if (active) setStatus("ready"); });
         currentAnimation.addEventListener("data_failed", () => { if (active) setStatus("fallback"); });
       } catch {
         if (!active) return;
         setStatus("fallback");
-        // Keep the fallback to the original, unupgraded gift artwork only.
-        try {
-          const giftResponse = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(gift.name)}`);
-          if (!giftResponse.ok) return;
-          const giftPayload = await giftResponse.json();
-          const giftId = giftPayload?.giftId ?? giftPayload?.id ?? giftPayload?.gift?.giftId ?? giftPayload?.gift?.id;
-          if (giftId !== undefined && giftId !== null && active) {
-            setFallbackUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
-          }
-        } catch { /* Emoji remains as the final fallback. */ }
+        if (!fallbackUrl) {
+          try {
+            const giftResponse = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(gift.name)}`);
+            if (!giftResponse.ok) return;
+            const giftPayload = await giftResponse.json();
+            const giftId = giftPayload?.giftId ?? giftPayload?.id ?? giftPayload?.gift?.giftId ?? giftPayload?.gift?.id;
+            if (giftId !== undefined && giftId !== null && active) {
+              setFallbackUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
+            }
+          } catch { /* Emoji remains the final fallback. */ }
+        }
       }
     };
-
     void loadArtwork();
     return () => {
       active = false;
       currentAnimation?.destroy();
-      if (animationRef.current === currentAnimation) animationRef.current = null;
     };
-  }, [gift.name]);
+  }, [gift.name, inView]);
 
   return (
-    <div className="gift-thumbnail-art" aria-label={gift.name} title={gift.name}>
-      <div ref={containerRef} className={`gift-thumbnail-lottie ${status === "ready" ? "is-ready" : ""}`} />
+    <div ref={rootRef} className="gift-thumbnail-art" aria-label={gift.name} title={gift.name}>
+      {inView && <div ref={containerRef} className={`gift-thumbnail-lottie ${status === "ready" ? "is-ready" : ""}`} />}
       {status !== "ready" && (fallbackUrl && !fallbackFailed
         ? <img className="gift-thumbnail-image" src={fallbackUrl} alt={gift.name} loading="lazy" onError={() => setFallbackFailed(true)} />
         : <span className="gift-thumbnail-placeholder">{gift.emoji}</span>)}
