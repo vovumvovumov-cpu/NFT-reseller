@@ -164,24 +164,38 @@ function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: bool
     setImageUrl("");
     setFailed(false);
 
-    // The shop must show the gift's original Telegram artwork, not a model
-    // selected from /models (which contains upgraded models too).
-    const loadOriginal = async () => {
+    const loadImage = async () => {
       try {
-        const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`);
-        if (!response.ok) throw new Error("Gift info unavailable");
-        const payload = await response.json();
-        const giftId = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
-        if (giftId === undefined || giftId === null || giftId === "") {
-          throw new Error("Original gift ID unavailable");
+        if (baseOnly) {
+          // /models contains upgrades as well as crafted models. The shop
+          // instead resolves the gift ID and requests its original artwork.
+          const response = await fetch(`https://api.changes.tg/gift/${encodeURIComponent(slug)}`);
+          if (!response.ok) throw new Error("Gift info unavailable");
+          const payload = await response.json();
+          const giftId = payload?.giftId ?? payload?.id ?? payload?.gift?.giftId ?? payload?.gift?.id;
+          if (giftId === undefined || giftId === null || giftId === "") {
+            throw new Error("Original gift ID unavailable");
+          }
+          if (active) setImageUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
+          return;
         }
-        if (active) setImageUrl(`https://api.changes.tg/original/${encodeURIComponent(String(giftId))}.png`);
+
+        const response = await fetch(`https://api.changes.tg/models/${encodeURIComponent(slug)}`);
+        if (!response.ok) throw new Error("Models unavailable");
+        const payload = await response.json();
+        const list: GiftModel[] = Array.isArray(payload) ? payload : Array.isArray(payload.models) ? payload.models : [];
+        const model = list.find((item) => item?.name && !item.crafted) || list.find((item) => item?.name);
+        if (!model?.name) throw new Error("No model");
+        const url = model.documentId
+          ? `https://api.changes.tg/document/${encodeURIComponent(model.documentId)}.png`
+          : `https://api.changes.tg/model/${encodeURIComponent(slug)}/${encodeURIComponent(model.name)}.png`;
+        if (active) setImageUrl(url);
       } catch {
         if (active) setFailed(true);
       }
     };
 
-    void loadOriginal();
+    void loadImage();
     return () => { active = false; };
   }, [gift.name, baseOnly]);
 
