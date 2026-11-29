@@ -297,7 +297,7 @@ function App() {
   ];
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${tab === "market" ? "market-active" : ""}`}>
       <main className="main-area">
         <header className="topbar">
           <nav className="top-nav" aria-label="Основная навигация">
