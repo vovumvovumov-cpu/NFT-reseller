@@ -222,7 +222,10 @@ function VirtualizedGiftGrid<T extends { id: number }>({
     if (!node || !("ResizeObserver" in window)) return;
     const observer = new ResizeObserver(([entry]) => {
       const height = entry.contentRect.height;
-      if (height > 0) {\n        const rowGap = rootRef.current ? Number.parseFloat(window.getComputedStyle(rootRef.current).rowGap) || 0 : 0;\n        setRowHeight(height + rowGap);\n      }
+      if (height > 0) {
+        const rowGap = rootRef.current ? Number.parseFloat(window.getComputedStyle(rootRef.current).rowGap) || 0 : 0;
+        setRowHeight(height + rowGap);
+      }
     });
     observer.observe(node);
     return () => observer.disconnect();
