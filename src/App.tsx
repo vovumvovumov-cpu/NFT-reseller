@@ -87,7 +87,7 @@ function GiftArtwork({ gift, large = false }: { gift: Gift; large?: boolean }) {
       })
       .catch(() => { if (active) setModels([]); });
     return () => { active = false; };
-  }, [gift.name, baseOnly]);
+  }, [gift.name]);
 
   const selectedModel = models[modelIndex];
   useEffect(() => {
@@ -174,7 +174,7 @@ function GiftThumbnail({ gift, baseOnly = false }: { gift: Gift; baseOnly?: bool
       })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
-  }, [gift.name]);
+  }, [gift.name, baseOnly]);
 
   if (failed || !imageUrl) return <span className="gift-thumbnail-placeholder" aria-label={gift.name}>{failed ? gift.name.slice(0, 1) : "…"}</span>;
   return <img className="gift-thumbnail-image" src={imageUrl} alt={gift.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />;
